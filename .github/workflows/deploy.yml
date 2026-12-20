@@ -15,7 +15,9 @@ concurrency:
   cancel-in-progress: true
 
 env:
-  NEXT_PUBLIC_BASE_PATH: /oeditor
+  # Vazio porque o site abre na raiz de oeditor.com.br.
+  # Sem o domínio próprio, voltar para /oeditor.
+  NEXT_PUBLIC_BASE_PATH: ""
   # Configuração Web pública do Firebase (não é segredo). Cadastrar em:
   # Settings > Secrets and variables > Actions > aba Variables
   NEXT_PUBLIC_FIREBASE_API_KEY: ${{ vars.NEXT_PUBLIC_FIREBASE_API_KEY }}

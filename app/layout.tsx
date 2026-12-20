@@ -14,7 +14,7 @@ const geistMono = Geist_Mono({
 });
 
 export const metadata: Metadata = {
-  metadataBase: new URL("https://mjdanielsouza.github.io"),
+  metadataBase: new URL("https://oeditor.com.br"),
   title: "Daniel Souza — Motion Graphic Designer",
   description:
     "Portfólio de motion graphic design: identidades animadas, direção de arte e narrativas que dão vida a marcas.",
