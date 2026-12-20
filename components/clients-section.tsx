@@ -1,4 +1,4 @@
-import Link from "next/link";
+import { PageLink } from "@/components/page-link";
 
 const etapas = [
   {
@@ -46,12 +46,12 @@ export function ClientsSection() {
             </p>
 
             <div className="mt-10 flex flex-wrap items-center gap-4">
-              <Link
+              <PageLink
                 href="/clientes/"
                 className="inline-flex h-12 items-center rounded-full bg-foreground px-7 text-sm font-medium text-background transition-transform hover:scale-[1.02]"
               >
                 Entrar na área do cliente
-              </Link>
+              </PageLink>
               <a
                 href="#contato"
                 className="inline-flex h-12 items-center rounded-full border border-foreground/15 px-7 text-sm font-medium transition-colors hover:border-foreground"

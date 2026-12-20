@@ -1,4 +1,4 @@
-import Link from "next/link";
+import { PageLink } from "@/components/page-link";
 import { site } from "@/lib/site";
 
 const links = [
@@ -37,12 +37,12 @@ export function Header() {
             ))}
           </ul>
 
-          <Link
+          <PageLink
             href="/clientes/"
             className="inline-flex h-9 shrink-0 items-center rounded-full border border-foreground/20 px-4 text-xs font-medium tracking-tight text-foreground transition-colors hover:border-foreground hover:bg-foreground hover:text-background"
           >
             Área do cliente
-          </Link>
+          </PageLink>
         </div>
       </nav>
     </header>

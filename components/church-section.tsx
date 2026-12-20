@@ -1,4 +1,4 @@
-import Link from "next/link";
+import { PageLink } from "@/components/page-link";
 
 export function ChurchSection() {
   return (
@@ -20,12 +20,12 @@ export function ChurchSection() {
               da mensagem e eventos. Você envia o material, nós entregamos
               pronto para o telão e as redes sociais.
             </p>
-            <Link
+            <PageLink
               href="/igrejas/"
               className="mt-8 inline-flex h-12 items-center rounded-full bg-background px-7 text-sm font-medium text-foreground transition-transform hover:scale-[1.02]"
             >
               Ver planos mensais
-            </Link>
+            </PageLink>
           </div>
         </div>
       </div>

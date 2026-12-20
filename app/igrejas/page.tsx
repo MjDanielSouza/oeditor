@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import Link from "next/link";
+import { PageLink } from "@/components/page-link";
 import { ChurchFilm } from "@/components/church-film";
 import { Footer } from "@/components/footer";
 import { informacoes, linkWhatsapp, planos } from "@/lib/igrejas";
@@ -40,13 +40,13 @@ export default function IgrejasPage() {
     <>
       <header className="sticky top-0 z-50 border-b border-foreground/10 bg-background/90 backdrop-blur-md">
         <div className="mx-auto flex max-w-7xl items-center justify-between gap-4 px-5 py-4 sm:px-10">
-          <Link
+          <PageLink
             href="/"
             className="text-sm font-semibold tracking-tight sm:text-base"
           >
             {site.name}
             <span className="text-muted">.</span>
-          </Link>
+          </PageLink>
           <a
             href="#planos"
             className="inline-flex h-9 items-center rounded-full border border-foreground/20 px-4 text-xs font-medium transition-colors hover:border-foreground"

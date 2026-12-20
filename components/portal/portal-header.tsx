@@ -1,6 +1,6 @@
 "use client";
 
-import Link from "next/link";
+import { PageLink } from "@/components/page-link";
 import { site } from "@/lib/site";
 import type { ModoDemo } from "@/lib/portal-service";
 import type { ContaUsuario } from "@/lib/portal-types";
@@ -75,13 +75,13 @@ export function PortalHeader({
 
       <nav className="mx-auto flex max-w-7xl items-center justify-between gap-4 px-5 py-4 sm:px-10">
         <div className="flex items-center gap-4">
-          <Link
+          <PageLink
             href="/"
             className="text-sm font-semibold tracking-tight sm:text-base"
           >
             {site.name}
             <span className="text-muted">.</span>
-          </Link>
+          </PageLink>
           <span className="text-foreground/20" aria-hidden="true">
             /
           </span>
@@ -115,12 +115,12 @@ export function PortalHeader({
               </button>
             </div>
           ) : (
-            <Link
+            <PageLink
               href="/"
               className="text-xs uppercase tracking-[0.2em] text-muted transition-colors hover:text-foreground"
             >
               Voltar ao portfólio
-            </Link>
+            </PageLink>
           )}
         </div>
       </nav>

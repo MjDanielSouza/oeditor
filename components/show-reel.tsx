@@ -7,6 +7,30 @@ export function ShowReel() {
   const videoRef = useRef<HTMLVideoElement>(null);
   const [comSom, setComSom] = useState(false);
 
+  // O vídeo só baixa quando a página já carregou e ele está perto da tela.
+  // Fora da tela, pausa. Assim não disputa a conexão com o resto do site.
+  useEffect(() => {
+    const video = videoRef.current;
+    if (!video) return;
+    let observador: IntersectionObserver | undefined;
+    const observar = () => {
+      observador = new IntersectionObserver(
+        ([entrada]) => {
+          if (entrada.isIntersecting) void video.play().catch(() => {});
+          else video.pause();
+        },
+        { rootMargin: "200px" },
+      );
+      observador.observe(video);
+    };
+    if (document.readyState === "complete") observar();
+    else window.addEventListener("load", observar, { once: true });
+    return () => {
+      window.removeEventListener("load", observar);
+      observador?.disconnect();
+    };
+  }, []);
+
   // Ao rolar para longe do vídeo, o som desliga sozinho
   useEffect(() => {
     const video = videoRef.current;
@@ -44,7 +68,7 @@ export function ShowReel() {
       <video
         ref={videoRef}
         className="aspect-video w-full object-cover lg:aspect-auto lg:h-screen"
-        autoPlay
+        preload="none"
         muted
         loop
         playsInline
