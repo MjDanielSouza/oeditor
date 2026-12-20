@@ -1,5 +1,5 @@
 import { PortfolioGrid } from "@/components/portfolio-grid";
-import { videoUrl } from "@/lib/site";
+import { ShowReel } from "@/components/show-reel";
 
 export function Gallery() {
   return (
@@ -8,7 +8,7 @@ export function Gallery() {
         <div className="flex flex-col gap-6 sm:flex-row sm:items-end sm:justify-between">
           <div>
             <p className="text-xs uppercase tracking-[0.35em] text-muted">
-              Demo reel
+              Show reel
             </p>
             <h2 className="mt-4 text-4xl font-semibold tracking-tight sm:text-6xl">
               Movimento em destaque
@@ -21,23 +21,7 @@ export function Gallery() {
         </div>
       </div>
 
-      {/* 16:9 no celular, para não cortar os letreiros; tela cheia no computador */}
-      <video
-        className="aspect-video w-full bg-black object-cover lg:aspect-auto lg:h-screen"
-        autoPlay
-        muted
-        loop
-        playsInline
-        poster={videoUrl("/videos/reel.webp")}
-        aria-label="Demo reel com trechos de trabalhos de Daniel Souza"
-      >
-        <source
-          src={videoUrl("/videos/reel-celular.mp4")}
-          type="video/mp4"
-          media="(max-width: 767px)"
-        />
-        <source src={videoUrl("/videos/reel.mp4")} type="video/mp4" />
-      </video>
+      <ShowReel />
 
       <div
         id="portfolio"
