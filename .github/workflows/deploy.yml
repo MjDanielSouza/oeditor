@@ -68,3 +68,41 @@ jobs:
     steps:
       - id: deployment
         uses: actions/deploy-pages@v4
+
+  # Guarda o site pronto no ramo "hostinger", de onde a Hostinger baixa.
+  hostinger:
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: fonte
+
+      - uses: actions/download-artifact@v4
+        with:
+          name: github-pages
+          path: pacote
+
+      - name: Atualizar o ramo hostinger
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          repo="https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git"
+          if ! git clone -q --depth 1 --branch hostinger "$repo" destino; then
+            git init -q -b hostinger destino
+            git -C destino remote add origin "$repo"
+          fi
+          mkdir pronto
+          tar -xf pacote/artifact.tar -C pronto
+          rm -f pronto/.nojekyll
+          cp fonte/hospedagem/.htaccess pronto/.htaccess
+          rsync -a --delete --exclude .git pronto/ destino/
+          cd destino
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          git diff --cached --quiet && echo "Nada mudou" && exit 0
+          git commit -q -m "Site pronto de ${GITHUB_SHA::7}"
+          git push -q origin hostinger
