@@ -38,6 +38,9 @@ export const site = {
     "Sound Design",
   ],
   projects: [
+    { slug: "nataliza", title: "Nataliza Curitiba", tag: "Chamada de TV" },
+    { slug: "arena-mundo-ric", title: "Arena Mundo RIC", tag: "Teaser animado" },
+    { slug: "eloforma-3d", title: "Eloforma 3D", tag: "Comercial" },
     { slug: "a-fazenda", title: "A Fazenda 18", tag: "Chamada de TV" },
     { slug: "bg-esportes", title: "BG Esportes", tag: "Vinheta" },
     { slug: "setembro-amarelo", title: "Setembro Amarelo", tag: "Campanha" },

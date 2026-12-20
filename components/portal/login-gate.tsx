@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { site } from "@/lib/site";
+import { GoogleLogo } from "@/components/portal/google-logo";
 import type { ModoDemo } from "@/lib/portal-service";
 import {
   contaEmDia,
@@ -92,8 +93,9 @@ export function LoginGate({
                 <button
                   type="button"
                   onClick={aoEntrarGoogle}
-                  className="inline-flex h-12 items-center gap-3 rounded-full bg-foreground px-7 text-sm font-medium text-background transition-transform hover:scale-[1.02]"
+                  className="inline-flex h-14 items-center gap-3 rounded-full border border-foreground/25 bg-white px-7 text-base font-medium text-foreground shadow-sm transition hover:border-foreground/50 hover:shadow-md"
                 >
+                  <GoogleLogo />
                   Entrar com Google
                 </button>
               ) : ehLocal ? (
