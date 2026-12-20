@@ -8,6 +8,9 @@ RewriteEngine On
 # A pasta do Git não deve ser servida
 RewriteRule ^\.git(/|$) - [R=404,L]
 
+# Página de boas-vindas que a Hostinger cria no site vazio
+RewriteRule ^default\.php$ - [R=404,L]
+
 # Sempre https
 RewriteCond %{HTTPS} !=on
 RewriteCond %{HTTP:X-Forwarded-Proto} !=https
