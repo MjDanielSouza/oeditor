@@ -15,7 +15,7 @@ export function Gallery() {
             </h2>
           </div>
           <p className="max-w-sm text-sm leading-relaxed text-muted sm:text-base">
-            Vinhetas, chamadas e campanhas feitas para a TV, em poucos segundos
+            Vinhetas, chamadas, campanhas e filmes de marca, em poucos segundos
             cada.
           </p>
         </div>
