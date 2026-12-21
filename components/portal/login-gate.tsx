@@ -93,7 +93,7 @@ export function LoginGate({
                 <button
                   type="button"
                   onClick={aoEntrarGoogle}
-                  className="inline-flex h-14 items-center gap-3 rounded-full border border-foreground/25 bg-white px-7 text-base font-medium text-foreground shadow-sm transition hover:border-foreground/50 hover:shadow-md"
+                  className="inline-flex h-14 cursor-pointer items-center gap-3 rounded-full border border-foreground/25 bg-white px-7 text-base font-medium text-foreground shadow-sm transition hover:border-foreground/50 hover:shadow-md"
                 >
                   <GoogleLogo />
                   Entrar com Google
