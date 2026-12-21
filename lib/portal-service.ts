@@ -1049,10 +1049,11 @@ function mesclarEntregaAdmin(
 
   const urlsDosSlides = (e: EntregaCliente) =>
     e.slides.map((s) => s.url).join("\n");
+  const slidesMudaram = urlsDosSlides(atual) !== urlsDosSlides(form);
   const arquivoMudou =
     atual.previaUrl !== form.previaUrl ||
     atual.altaUrl !== form.altaUrl ||
-    urlsDosSlides(atual) !== urlsDosSlides(form);
+    slidesMudaram;
   const midiaMudou = arquivoMudou || atual.versaoMidia !== form.versaoMidia;
   const legendaMudou = atual.versaoLegenda !== versaoLegenda;
   const adminMexeuNaSituacao = form.situacao !== situacaoAoAbrir;
@@ -1066,6 +1067,8 @@ function mesclarEntregaAdmin(
   return {
     ...base,
     versaoMidia,
+    // Mesmos links: regrava os slides como estão, senão a regra veria os slides como trocados
+    slides: slidesMudaram ? form.slides : atual.slides,
     // Trocou mídia ou legenda de uma entrega já fechada sem escolher a situação: volta para conferência
     situacao: adminMexeuNaSituacao
       ? form.situacao
