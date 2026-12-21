@@ -33,6 +33,7 @@ import {
 } from "@/lib/firebase";
 import {
   calcularVersaoLegenda,
+  gerarCarimboVersao,
   sanitizarTextoCliente,
   type ContaUsuario,
   type ConviteEmail,
@@ -1048,18 +1049,30 @@ function mesclarEntregaAdmin(
 
   const urlsDosSlides = (e: EntregaCliente) =>
     e.slides.map((s) => s.url).join("\n");
-  const midiaMudou =
-    atual.versaoMidia !== form.versaoMidia ||
+  const arquivoMudou =
     atual.previaUrl !== form.previaUrl ||
+    atual.altaUrl !== form.altaUrl ||
     urlsDosSlides(atual) !== urlsDosSlides(form);
+  const midiaMudou = arquivoMudou || atual.versaoMidia !== form.versaoMidia;
   const legendaMudou = atual.versaoLegenda !== versaoLegenda;
   const adminMexeuNaSituacao = form.situacao !== situacaoAoAbrir;
+  // Arquivo trocado com o mesmo carimbo ganha carimbo novo: quem está com a tela antiga
+  // aberta não consegue aprovar o arquivo novo, porque a regra confere o carimbo
+  const versaoMidia =
+    arquivoMudou && atual.versaoMidia === form.versaoMidia
+      ? gerarCarimboVersao("arquivo trocado")
+      : form.versaoMidia;
 
   return {
     ...base,
-    situacao:
-      adminMexeuNaSituacao || midiaMudou || legendaMudou
-        ? form.situacao
+    versaoMidia,
+    // Trocou mídia ou legenda de uma entrega já fechada sem escolher a situação: volta para conferência
+    situacao: adminMexeuNaSituacao
+      ? form.situacao
+      : midiaMudou || legendaMudou
+        ? form.situacao === "PRONTO" || form.situacao === "PUBLICADO"
+          ? "CONFERIR"
+          : form.situacao
         : atual.situacao,
     midiaAprovada: midiaMudou ? false : atual.midiaAprovada,
     midiaAprovadaVersao: midiaMudou ? null : atual.midiaAprovadaVersao,
