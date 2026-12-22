@@ -20,7 +20,15 @@ RewriteRule ^ https://%{HTTP_HOST}%{REQUEST_URI} [R=301,L]
 RewriteCond %{HTTP_HOST} ^www\.(.+)$ [NC]
 RewriteRule ^ https://%1%{REQUEST_URI} [R=301,L]
 
+# Páginas de login do Firebase (public/__/auth/), copiadas para o login funcionar no Safari do iPhone
+<FilesMatch "^(handler|iframe)$">
+  ForceType text/html
+</FilesMatch>
+
 <IfModule mod_headers.c>
+  <FilesMatch "^(handler|iframe)$">
+    Header set Cache-Control "no-cache"
+  </FilesMatch>
   Header always set X-Content-Type-Options "nosniff"
   Header always set Referrer-Policy "strict-origin-when-cross-origin"
 
