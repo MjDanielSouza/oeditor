@@ -66,6 +66,7 @@ export default function ClientesPage() {
     null,
   );
   const [carregandoDados, setCarregandoDados] = useState(false);
+  const [erroDados, setErroDados] = useState("");
 
   // Dados da visão do administrador
   const [panoramaAdmin, setPanoramaAdmin] = useState<EstadoDemo | null>(null);
@@ -73,7 +74,7 @@ export default function ClientesPage() {
   const [clienteInspecionadoAdmin, setClienteInspecionadoAdmin] =
     useState<string>("");
 
-  const recarregarContexto = useCallback(
+  const carregarContexto = useCallback(
     async (contaAtiva: ContaUsuario | null, demoAtivo: ModoDemo) => {
       if (!contaAtiva) {
         setDadosCliente(null);
@@ -124,13 +125,31 @@ export default function ClientesPage() {
     [clienteInspecionadoAdmin],
   );
 
+  const recarregarContexto = useCallback(
+    async (contaAtiva: ContaUsuario | null, demoAtivo: ModoDemo) => {
+      try {
+        await carregarContexto(contaAtiva, demoAtivo);
+        setErroDados("");
+      } catch (err) {
+        // Mostra a falha na tela e repassa, para quem chamou não anunciar sucesso
+        setErroDados(
+          err instanceof Error
+            ? err.message
+            : "Não foi possível carregar os dados.",
+        );
+        throw err;
+      }
+    },
+    [carregarContexto],
+  );
+
   useEffect(() => {
     if (!montado) return;
     const cancelar = iniciarObservadorDeConta(modoDemo, (novaConta, erro) => {
       setConta(novaConta);
       if (erro) setErroAuth(erro);
       setCarregandoConta(false);
-      void recarregarContexto(novaConta, modoDemo);
+      recarregarContexto(novaConta, modoDemo).catch(() => {});
     });
     return () => cancelar();
   }, [montado, modoDemo, recarregarContexto]);
@@ -147,7 +166,7 @@ export default function ClientesPage() {
 
   function handleResetarDemo() {
     resetarEstadoDemo();
-    void recarregarContexto(conta, modoDemo);
+    recarregarContexto(conta, modoDemo).catch(() => {});
   }
 
   async function handleEntrarGoogle() {
@@ -242,7 +261,9 @@ export default function ClientesPage() {
           ) : (
             <div className="mx-auto max-w-7xl px-6 py-20 sm:px-10">
               <p className="text-sm uppercase tracking-[0.25em] text-muted">
-                Carregando painel administrativo…
+                {erroDados
+                  ? `Não foi possível carregar o painel: ${erroDados}`
+                  : "Carregando painel administrativo…"}
               </p>
             </div>
           )
@@ -289,7 +310,9 @@ export default function ClientesPage() {
             <p className="text-sm text-muted">
               {carregandoDados
                 ? "Carregando informações do seu projeto…"
-                : "A ficha deste projeto ainda está sendo preparada pelo editor."}
+                : erroDados
+                  ? `Não foi possível carregar seu projeto: ${erroDados} Atualize a página para tentar de novo.`
+                  : "A ficha deste projeto ainda está sendo preparada pelo editor."}
             </p>
           </div>
         )}

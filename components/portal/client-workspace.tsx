@@ -378,6 +378,19 @@ function DetalheEntregaView({
     y: number;
   } | null>(null);
 
+  // Versão nova da mídia: descarta o vídeo baixado e o slide marcado da versão anterior,
+  // senão o cliente veria o corte antigo e aprovaria o carimbo novo
+  const [versaoDoPlayer, setVersaoDoPlayer] = useState(versaoMidiaNaTela);
+  if (versaoDoPlayer !== versaoMidiaNaTela) {
+    setVersaoDoPlayer(versaoMidiaNaTela);
+    setBlobVideoUrl(null);
+    setProgressoChunks(null);
+    setErroMidia("");
+    setTempoAtual(0);
+    setIndiceSlide(0);
+    setPontoMarcado(null);
+  }
+
   // Formulário de ajuste + rascunhos locais no aparelho
   const [onde, setOnde] = useState<OndeAjuste>(
     entrega.formato === "carrossel" ? "IMAGEM" : "VIDEO",
@@ -497,6 +510,16 @@ function DetalheEntregaView({
     });
   }
 
+  // A gravação já aconteceu: falha só na recarga não pode virar erro da ação
+  async function recarregarSemDerrubarAviso(): Promise<boolean> {
+    try {
+      await aoRecarregarDados();
+      return true;
+    } catch {
+      return false;
+    }
+  }
+
   async function enviarRascunhosAgora() {
     if (rascunhos.length === 0) return;
     setProcessando(true);
@@ -512,17 +535,21 @@ function DetalheEntregaView({
         rascunhos,
       });
 
-      await aoRecarregarDados();
-
       if (!res.ok) {
+        await recarregarSemDerrubarAviso();
         setAvisoTela({ tipo: "alerta", texto: res.mensagem });
         return;
       }
 
+      // Gravou: limpa o rascunho antes de recarregar, senão uma falha na recarga
+      // mostraria erro e o cliente reenviaria o mesmo pedido
       atualizarRascunhos([]);
+      const recarregou = await recarregarSemDerrubarAviso();
       setAvisoTela({
         tipo: "ok",
-        texto: "Pedidos de ajuste enviados para a edição.",
+        texto: recarregou
+          ? "Pedidos de ajuste enviados para a edição."
+          : "Pedidos de ajuste enviados para a edição. Atualize a página para ver o histórico.",
       });
     } catch (err) {
       setAvisoTela({
@@ -551,21 +578,24 @@ function DetalheEntregaView({
         autorNome: conta.nome || "Cliente",
       });
 
-      await aoRecarregarDados();
+      const recarregou = await recarregarSemDerrubarAviso();
 
       if (!res.ok) {
         setAvisoTela({ tipo: "alerta", texto: res.mensagem });
         return;
       }
 
+      const textoOk =
+        alvo === "AMBOS"
+          ? "Mídia e legenda aprovadas com sucesso!"
+          : alvo === "MIDIA"
+            ? "Mídia aprovada nesta versão!"
+            : "Legenda aprovada!";
       setAvisoTela({
         tipo: "ok",
-        texto:
-          alvo === "AMBOS"
-            ? "Mídia e legenda aprovadas com sucesso!"
-            : alvo === "MIDIA"
-              ? "Mídia aprovada nesta versão!"
-              : "Legenda aprovada!",
+        texto: recarregou
+          ? textoOk
+          : `${textoOk} Atualize a página para ver a situação nova.`,
       });
     } catch (err) {
       setAvisoTela({
@@ -731,6 +761,7 @@ function DetalheEntregaView({
               }
             >
               <video
+                key={versaoMidiaNaTela}
                 ref={videoRef}
                 src={srcMidia}
                 controls
