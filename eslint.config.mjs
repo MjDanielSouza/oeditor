@@ -12,6 +12,8 @@ const eslintConfig = defineConfig([
     "out/**",
     "build/**",
     "next-env.d.ts",
+    // Arquivos de login copiados do Firebase
+    "public/__/**",
   ]),
 ]);
 
