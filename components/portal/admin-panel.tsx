@@ -896,10 +896,15 @@ function AbaEntregasAdmin({
   // Situação no momento em que a entrega foi aberta: diz se o admin mexeu nela ou não
   const [situacaoAoAbrir, setSituacaoAoAbrir] = useState(form.situacao);
   const [salvando, setSalvando] = useState(false);
+  // Texto cru do campo de slides: se viesse de form.slides, a linha vazia do Enter sumiria a cada tecla
+  const [slidesTexto, setSlidesTexto] = useState(() =>
+    form.slides.map((s) => s.url).join("\n"),
+  );
 
   function abrirEntrega(entrega: EntregaCliente) {
     setForm(entrega);
     setSituacaoAoAbrir(entrega.situacao);
+    setSlidesTexto(entrega.slides.map((s) => s.url).join("\n"));
   }
 
   function trocarCliente(novoClienteId: string) {
@@ -1076,8 +1081,9 @@ function AbaEntregasAdmin({
             </label>
             <textarea
               rows={3}
-              value={form.slides.map((s) => s.url).join("\n")}
+              value={slidesTexto}
               onChange={(e) => {
+                setSlidesTexto(e.target.value);
                 const linhas = e.target.value
                   .split("\n")
                   .map((l) => l.trim())
