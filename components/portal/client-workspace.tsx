@@ -50,6 +50,19 @@ function chaveRascunhoStorage(clienteId: string, entregaId: string): string {
   return `oeditor_rascunhos_${clienteId}_${entregaId}`;
 }
 
+// Em telas estreitas o detalhe fica abaixo da lista: leva o cliente até ele
+function rolarAteDetalhe(
+  detalhe: HTMLElement | null,
+  behavior: ScrollBehavior = "auto",
+) {
+  if (!detalhe || window.matchMedia("(min-width: 1024px)").matches) return;
+  const cabecalho = document.querySelector("header")?.offsetHeight ?? 0;
+  window.scrollTo({
+    top: detalhe.getBoundingClientRect().top + window.scrollY - cabecalho - 16,
+    behavior,
+  });
+}
+
 export function ClientWorkspace({
   conta,
   modoDemo,
@@ -62,14 +75,7 @@ export function ClientWorkspace({
 
   function abrirEntrega(id: string) {
     setEntregaSelecionadaId(id);
-    // Em telas estreitas o detalhe fica abaixo da lista: leva o cliente até ele
-    if (window.matchMedia("(min-width: 1024px)").matches) return;
-    const detalhe = detalheRef.current;
-    if (!detalhe) return;
-    const cabecalho = document.querySelector("header")?.offsetHeight ?? 0;
-    window.scrollTo({
-      top: detalhe.getBoundingClientRect().top + window.scrollY - cabecalho - 16,
-    });
+    rolarAteDetalhe(detalheRef.current);
   }
 
   const [filtro, setFiltro] = useState<"todas" | EtapaCliente>("todas");
@@ -79,6 +85,15 @@ export function ClientWorkspace({
       entregas[0]?.id ??
       "",
   );
+
+  // No celular, quem tem prévia para aprovar já entra nela. Só na primeira abertura
+  // e nunca na visita do admin.
+  const abrirNaPrevia = useRef(
+    !seletorAdmin && entregas.some((e) => e.situacao === "CONFERIR"),
+  );
+  useEffect(() => {
+    if (abrirNaPrevia.current) rolarAteDetalhe(detalheRef.current, "instant");
+  }, []);
 
   const entregasFiltradas = useMemo(() => {
     if (filtro === "todas") return entregas;
@@ -218,7 +233,7 @@ export function ClientWorkspace({
       </section>
 
       {/* 2. ENTREGAS, PLAYER, AJUSTES E APROVAÇÃO */}
-      <section className="pt-10">
+      <section id="entregas" className="scroll-mt-20 pt-10">
         <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
           <h2 className="text-2xl font-semibold tracking-tight">
             Entregas e aprovações
@@ -315,6 +330,14 @@ export function ClientWorkspace({
 
             {/* Painel de detalhe da entrega selecionada */}
             <div ref={detalheRef} className="min-w-0">
+              {entregas.length > 1 && (
+                <a
+                  href="#entregas"
+                  className="mb-1 inline-flex h-10 items-center text-xs text-muted underline underline-offset-4 lg:hidden"
+                >
+                  Ver todas as entregas ({entregas.length})
+                </a>
+              )}
               {entregaAtual && (
                 <DetalheEntregaView
                   key={entregaAtual.id}
@@ -411,6 +434,7 @@ function DetalheEntregaView({
     texto: string;
   } | null>(null);
   const [legendaCopiada, setLegendaCopiada] = useState(false);
+  const [soAbertos, setSoAbertos] = useState(false);
   // Guarda as versões do momento do toque: se uma mudar, a confirmação some sozinha
   const [aConfirmar, setAConfirmar] = useState<{
     alvo: "MIDIA" | "LEGENDA" | "AMBOS";
@@ -458,7 +482,8 @@ function DetalheEntregaView({
     // Sem os metadados o salto se perde (no iPhone eles podem chegar só no play)
     if (video.readyState >= 1) pular();
     else video.addEventListener("loadedmetadata", pular, { once: true });
-    video.scrollIntoView({ block: "center" });
+    // Só rola se o vídeo não estiver inteiro na tela
+    video.scrollIntoView({ block: "nearest" });
     video.focus({ preventScroll: true });
   }
 
@@ -679,10 +704,26 @@ function DetalheEntregaView({
         : alvoAConfirmar !== "LEGENDA"),
   );
 
+  const pedidoEmAberto = (r: RevisaoEntrega) =>
+    r.tipo === "AJUSTE" && (r.situacao === "ABERTO" || r.situacao === "DUVIDA");
+  const revisoesVisiveis = soAbertos
+    ? revisoes.filter(pedidoEmAberto)
+    : revisoes;
+  // Pontos do vídeo com pedido, em ordem de tempo. Os encerrados ficam só no histórico
+  const pontosNoVideo = revisoes
+    .flatMap((r) => {
+      const segundos =
+        r.tipo === "AJUSTE" && r.onde === "VIDEO" && r.situacao !== "ENCERRADO"
+          ? lerTempoVideo(r.tempoOuSlide)
+          : null;
+      return segundos === null ? [] : [{ rev: r, segundos }];
+    })
+    .sort((a, b) => a.segundos - b.segundos);
+
   return (
-    <div className="space-y-8">
+    <div className="space-y-5 sm:space-y-8">
       {/* Título e metadados da entrega */}
-      <div className="flex flex-wrap items-start justify-between gap-4 border-b border-foreground/10 pb-6">
+      <div className="border-b border-foreground/10 pb-4 sm:pb-6">
         <div>
           <p className="font-mono text-xs text-muted">
             ENTREGA #{entrega.numero} · {rotuloFormato(entrega.formato)}
@@ -696,20 +737,6 @@ function DetalheEntregaView({
               {entrega.versaoMidia}
             </span>
           </p>
-        </div>
-
-        <div className="flex flex-wrap items-center gap-2.5">
-          {urlAlta && (
-            <a
-              href={urlAlta}
-              download
-              target="_blank"
-              rel="noopener noreferrer"
-              className="inline-flex h-10 items-center rounded-full bg-foreground px-5 text-xs font-medium text-background transition-transform hover:scale-[1.02]"
-            >
-              Baixar arquivo em alta
-            </a>
-          )}
         </div>
       </div>
 
@@ -832,9 +859,9 @@ function DetalheEntregaView({
                   );
                 }}
                 onError={tentarFallbackDriveEmPedacos}
-                className={`w-full rounded-xl bg-black ${
+                className={`w-full scroll-my-24 rounded-xl bg-black ${
                   entrega.formato === "video_vertical"
-                    ? "max-h-[70vh] aspect-[9/16] object-contain"
+                    ? "max-h-[55svh] aspect-[9/16] object-contain sm:max-h-[70vh]"
                     : "aspect-video object-contain"
                 }`}
               />
@@ -845,6 +872,46 @@ function DetalheEntregaView({
               {progressoChunks !== null &&
                 ` · Carregando prévia (${progressoChunks}%)`}
             </p>
+
+            {pontosNoVideo.length > 0 && (
+              <div className="mt-3 px-1">
+                <p className="text-xs text-white/75">Pedidos neste vídeo</p>
+                <ul className="mt-1.5 flex flex-wrap gap-2">
+                  {pontosNoVideo.map(({ rev, segundos }) => {
+                    const outraVersao = rev.versaoVista !== versaoMidiaNaTela;
+                    const estado = pedidoEmAberto(rev) ? "aberto" : "feito";
+                    return (
+                      <li key={rev.id}>
+                        <button
+                          type="button"
+                          onClick={() => irParaTempo(segundos)}
+                          title={rev.pedido}
+                          aria-label={`Ir para ${rev.tempoOuSlide}, pedido ${estado}${outraVersao ? ", feito em outra versão" : ""}: ${rev.pedido}`}
+                          className={`inline-flex h-10 items-center gap-1.5 rounded-full border px-4 text-xs transition-colors hover:border-white ${
+                            estado === "aberto"
+                              ? "border-white/60 text-white"
+                              : "border-white/25 text-white/75"
+                          }`}
+                        >
+                          <span className="font-mono">
+                            {rev.tempoOuSlide}
+                            {outraVersao && "*"}
+                          </span>
+                          {estado}
+                        </button>
+                      </li>
+                    );
+                  })}
+                </ul>
+                {pontosNoVideo.some(
+                  ({ rev }) => rev.versaoVista !== versaoMidiaNaTela,
+                ) && (
+                  <p className="mt-1.5 text-xs text-white/75">
+                    * Pedido feito em outra versão: o ponto pode ter mudado.
+                  </p>
+                )}
+              </div>
+            )}
 
             {/* Pedido rápido sem sair do vídeo: tocar no campo pausa e marca o tempo.
                 Usa o assunto escolhido no formulário completo, mais abaixo. */}
@@ -907,6 +974,18 @@ function DetalheEntregaView({
           </p>
         )}
       </div>
+
+      {urlAlta && (
+        <a
+          href={urlAlta}
+          download
+          target="_blank"
+          rel="noopener noreferrer"
+          className="inline-flex h-10 items-center rounded-full border border-foreground/20 px-5 text-xs font-medium transition-colors hover:border-foreground"
+        >
+          Baixar arquivo em alta
+        </a>
+      )}
 
       {/* BARRA DE DECISÃO: APROVAR MÍDIA / LEGENDA */}
       <div className="flex flex-wrap items-center justify-between gap-4 border-y border-foreground/10 py-5">
@@ -1211,16 +1290,34 @@ function DetalheEntregaView({
 
         {/* Histórico de revisões e respostas */}
         <div>
-          <h4 className="text-xs uppercase tracking-[0.25em] text-muted">
-            Histórico de revisões ({revisoes.length})
-          </h4>
-          {revisoes.length === 0 ? (
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <h4 className="text-xs uppercase tracking-[0.25em] text-muted">
+              Histórico de revisões ({revisoes.length})
+            </h4>
+            {revisoes.length > 0 && (
+              <button
+                type="button"
+                aria-pressed={soAbertos}
+                onClick={() => setSoAbertos((v) => !v)}
+                className={`inline-flex h-10 items-center rounded-full border px-4 text-xs font-medium transition-colors ${
+                  soAbertos
+                    ? "border-foreground bg-foreground text-background"
+                    : "border-foreground/20 hover:border-foreground"
+                }`}
+              >
+                Só abertos ({revisoes.filter(pedidoEmAberto).length})
+              </button>
+            )}
+          </div>
+          {revisoesVisiveis.length === 0 ? (
             <p className="mt-4 text-sm text-muted">
-              Nenhum pedido ou aprovação registrado nesta entrega ainda.
+              {soAbertos
+                ? "Nenhum pedido em aberto nesta entrega."
+                : "Nenhum pedido ou aprovação registrado nesta entrega ainda."}
             </p>
           ) : (
             <ul className="mt-4 divide-y divide-foreground/10 border-y border-foreground/10">
-              {revisoes.map((rev) => {
+              {revisoesVisiveis.map((rev) => {
                 const segundos =
                   rev.onde === "VIDEO" &&
                   entrega.formato !== "carrossel" &&
