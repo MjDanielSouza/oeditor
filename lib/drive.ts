@@ -150,6 +150,12 @@ export async function carregarVideoDriveEmPedacos(
   return URL.createObjectURL(blob);
 }
 
+/** Lê "1:23.4" ou "1:23". O campo é texto livre: qualquer outra coisa devolve null. */
+export function lerTempoVideo(texto: string): number | null {
+  const partes = texto.trim().match(/^(\d{1,3}):([0-5]\d(?:\.\d+)?)$/);
+  return partes ? Number(partes[1]) * 60 + Number(partes[2]) : null;
+}
+
 export function formatarTempoVideo(segundos: number): string {
   if (!Number.isFinite(segundos) || segundos < 0) return "0:00.0";
   const min = Math.floor(segundos / 60);

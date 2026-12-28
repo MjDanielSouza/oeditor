@@ -4,6 +4,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import {
   carregarVideoDriveEmPedacos,
   formatarTempoVideo,
+  lerTempoVideo,
   resolverUrlDownloadAlta,
   resolverUrlImagem,
   resolverUrlMidia,
@@ -447,6 +448,20 @@ function DetalheEntregaView({
     }
   }
 
+  function irParaTempo(segundos: number) {
+    const video = videoRef.current;
+    if (!video) return;
+    const pular = () => {
+      video.currentTime = segundos;
+    };
+    video.pause();
+    // Sem os metadados o salto se perde (no iPhone eles podem chegar só no play)
+    if (video.readyState >= 1) pular();
+    else video.addEventListener("loadedmetadata", pular, { once: true });
+    video.scrollIntoView({ block: "center" });
+    video.focus({ preventScroll: true });
+  }
+
   function irParaSlide(indice: number) {
     setIndiceSlide(indice);
     setPontoMarcado(null);
@@ -825,20 +840,62 @@ function DetalheEntregaView({
               />
             </div>
 
-            <div className="mt-3 flex flex-wrap items-center justify-between gap-3 px-1 text-xs text-white/75">
-              <span className="font-mono">
-                Tempo atual: {formatarTempoVideo(tempoAtual)}
-                {progressoChunks !== null &&
-                  ` · Carregando prévia (${progressoChunks}%)`}
-              </span>
-              <button
-                type="button"
-                onClick={marcarPontoAtualDoVideo}
-                className="rounded-full border border-white/25 px-3.5 py-1.5 font-medium text-white transition-colors hover:border-white"
-              >
-                Pausar e marcar {formatarTempoVideo(tempoAtual)}
-              </button>
-            </div>
+            <p className="mt-3 px-1 font-mono text-xs text-white/75">
+              Tempo atual: {formatarTempoVideo(tempoAtual)}
+              {progressoChunks !== null &&
+                ` · Carregando prévia (${progressoChunks}%)`}
+            </p>
+
+            {/* Pedido rápido sem sair do vídeo: tocar no campo pausa e marca o tempo.
+                Usa o assunto escolhido no formulário completo, mais abaixo. */}
+            <form onSubmit={adicionarAoRascunho} className="mt-3 space-y-2.5">
+              <label className="block px-1 text-xs text-white/75">
+                Pedir ajuste em{" "}
+                <span className="font-mono text-white">
+                  {tempoOuSlideManual || formatarTempoVideo(tempoAtual)}
+                </span>
+                <textarea
+                  rows={2}
+                  required
+                  value={textoPedido}
+                  onFocus={marcarPontoAtualDoVideo}
+                  onChange={(e) => setTextoPedido(e.target.value)}
+                  placeholder="Toque aqui para pausar e escrever o que muda neste ponto…"
+                  className="mt-1.5 w-full rounded-2xl border border-white/25 bg-transparent p-3.5 text-base leading-relaxed text-white placeholder:text-white/50 focus:border-white focus:outline-none sm:text-sm"
+                />
+              </label>
+              <div className="flex flex-wrap gap-2.5">
+                <button
+                  type="submit"
+                  className="inline-flex h-10 items-center rounded-full border border-white/25 px-5 text-xs font-medium text-white transition-colors hover:border-white"
+                >
+                  Adicionar ao rascunho
+                </button>
+                {rascunhos.length > 0 && (
+                  <button
+                    type="button"
+                    disabled={processando}
+                    onClick={enviarRascunhosAgora}
+                    className="inline-flex h-10 items-center rounded-full bg-white px-5 text-xs font-medium text-black disabled:opacity-50"
+                  >
+                    {processando
+                      ? "Enviando…"
+                      : `Enviar ${rascunhos.length} pedido(s)`}
+                  </button>
+                )}
+              </div>
+              {avisoTela && (
+                <p
+                  className={`px-1 text-xs leading-relaxed ${
+                    avisoTela.tipo === "alerta"
+                      ? "text-amber-300"
+                      : "text-white/85"
+                  }`}
+                >
+                  {avisoTela.texto}
+                </p>
+              )}
+            </form>
 
             {erroMidia && (
               <p className="mt-2 px-1 text-xs text-amber-300">{erroMidia}</p>
@@ -1163,7 +1220,14 @@ function DetalheEntregaView({
             </p>
           ) : (
             <ul className="mt-4 divide-y divide-foreground/10 border-y border-foreground/10">
-              {revisoes.map((rev) => (
+              {revisoes.map((rev) => {
+                const segundos =
+                  rev.onde === "VIDEO" &&
+                  entrega.formato !== "carrossel" &&
+                  srcMidia
+                    ? lerTempoVideo(rev.tempoOuSlide)
+                    : null;
+                return (
                 <li key={rev.id} className="py-4 text-sm">
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <span className="font-mono text-xs text-muted">
@@ -1187,6 +1251,22 @@ function DetalheEntregaView({
                     </span>
                   </div>
                   <p className="mt-1.5 text-foreground">{rev.pedido}</p>
+                  {segundos !== null && (
+                    <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1">
+                      <button
+                        type="button"
+                        onClick={() => irParaTempo(segundos)}
+                        className="inline-flex h-10 items-center rounded-full border border-foreground/20 px-4 text-xs font-medium transition-colors hover:border-foreground"
+                      >
+                        Ver no vídeo em {rev.tempoOuSlide}
+                      </button>
+                      {rev.versaoVista !== versaoMidiaNaTela && (
+                        <span className="text-xs text-muted">
+                          Pedido feito em outra versão: o ponto pode ter mudado.
+                        </span>
+                      )}
+                    </div>
+                  )}
                   <p className="mt-1 text-xs text-muted">
                     Por {rev.autorNome} em {formatarDataHora(rev.criadoEm)}
                   </p>
@@ -1200,7 +1280,8 @@ function DetalheEntregaView({
                     </div>
                   )}
                 </li>
-              ))}
+                );
+              })}
             </ul>
           )}
         </div>
