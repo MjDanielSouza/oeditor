@@ -1287,7 +1287,11 @@ function LinhaRevisaoAdmin({
         resposta,
       });
       await aoRecarregar();
-      avisar(`Revisão marcada como ${situacao}.`);
+      avisar(
+        entrega.situacao === "AJUSTAR"
+          ? `Revisão marcada como ${situacao}. A entrega segue em ajuste até você salvar a versão nova ou mudar a situação para CONFERIR.`
+          : `Revisão marcada como ${situacao}.`,
+      );
     } catch (err) {
       avisar(err instanceof Error ? err.message : "Erro ao responder revisão.");
     } finally {

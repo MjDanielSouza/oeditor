@@ -410,6 +410,21 @@ function DetalheEntregaView({
     texto: string;
   } | null>(null);
   const [legendaCopiada, setLegendaCopiada] = useState(false);
+  // Guarda as versões do momento do toque: se uma mudar, a confirmação some sozinha
+  const [aConfirmar, setAConfirmar] = useState<{
+    alvo: "MIDIA" | "LEGENDA" | "AMBOS";
+    versaoMidia: string;
+    versaoLegenda: string;
+  } | null>(null);
+
+  function pedirConfirmacao(alvo: "MIDIA" | "LEGENDA" | "AMBOS") {
+    setAvisoTela(null);
+    setAConfirmar({
+      alvo,
+      versaoMidia: versaoMidiaNaTela,
+      versaoLegenda: versaoLegendaNaTela,
+    });
+  }
 
   function atualizarRascunhos(novos: RascunhoAjuste[]) {
     setRascunhos(novos);
@@ -565,6 +580,7 @@ function DetalheEntregaView({
   }
 
   async function aprovar(alvo: "MIDIA" | "LEGENDA" | "AMBOS") {
+    setAConfirmar(null);
     setProcessando(true);
     setAvisoTela(null);
     try {
@@ -628,6 +644,25 @@ function DetalheEntregaView({
   const slideAtual = slides[indiceSlide];
   const temLegenda = Boolean(entrega.legendaPost.trim());
   const urlAlta = resolverUrlDownloadAlta(entrega.altaUrl);
+
+  const podeAprovarMidia =
+    entrega.situacao !== "RECEBIDO" &&
+    entrega.situacao !== "EM_EDICAO" &&
+    (entrega.formato === "carrossel" ? slides.length > 0 : Boolean(srcMidia));
+  const alvoAConfirmar =
+    aConfirmar?.versaoMidia === versaoMidiaNaTela &&
+    aConfirmar.versaoLegenda === versaoLegendaNaTela
+      ? aConfirmar.alvo
+      : null;
+  // Mesmo critério de aprovarEntregaCliente: estes pedidos serão encerrados
+  const pedidosQueEncerram = revisoes.filter(
+    (r) =>
+      r.tipo === "AJUSTE" &&
+      (r.situacao === "ABERTO" || r.situacao === "DUVIDA") &&
+      (r.onde === "LEGENDA"
+        ? alvoAConfirmar !== "MIDIA"
+        : alvoAConfirmar !== "LEGENDA"),
+  );
 
   return (
     <div className="space-y-8">
@@ -836,14 +871,81 @@ function DetalheEntregaView({
               </>
             )}
           </p>
+          {!entrega.midiaAprovada && !podeAprovarMidia && (
+            <p className="text-xs text-muted">
+              A aprovação da mídia abre quando a prévia estiver pronta.
+            </p>
+          )}
         </div>
 
+        {alvoAConfirmar ? (
+          <div
+            role="group"
+            aria-label="Confirmar aprovação"
+            className="w-full space-y-3 rounded-2xl border border-foreground/20 p-5 text-sm"
+          >
+            <p className="font-medium text-foreground">
+              {alvoAConfirmar === "AMBOS"
+                ? "Aprovar a mídia e a legenda desta versão?"
+                : alvoAConfirmar === "MIDIA"
+                  ? "Aprovar a mídia desta versão?"
+                  : "Aprovar a legenda desta versão?"}
+            </p>
+            {alvoAConfirmar !== "LEGENDA" &&
+              entrega.situacao === "AJUSTAR" && (
+                <p className="text-amber-950">
+                  Esta entrega está em ajuste: a mídia na tela ainda pode não
+                  ter as mudanças pedidas.
+                </p>
+              )}
+            {pedidosQueEncerram.length > 0 && (
+              <div className="text-amber-950">
+                <p>
+                  {pedidosQueEncerram.length === 1
+                    ? "Este pedido ainda está aberto e será encerrado sem ser feito:"
+                    : `Estes ${pedidosQueEncerram.length} pedidos ainda estão abertos e serão encerrados sem ser feitos:`}
+                </p>
+                <ul className="mt-1.5 list-disc space-y-1 pl-5">
+                  {pedidosQueEncerram.map((r) => (
+                    <li key={r.id} className="break-words">
+                      {r.tempoOuSlide ? `${r.tempoOuSlide} · ` : ""}
+                      {r.pedido}
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            )}
+            {rascunhos.length > 0 && (
+              <p className="text-amber-950">
+                Você tem {rascunhos.length} pedido(s) no rascunho que ainda não
+                foram enviados.
+              </p>
+            )}
+            <div className="flex flex-wrap gap-2.5">
+              <button
+                type="button"
+                autoFocus
+                onClick={() => setAConfirmar(null)}
+                className="inline-flex h-11 items-center rounded-full border border-foreground/20 px-5 text-xs font-medium transition-colors hover:border-foreground"
+              >
+                Voltar
+              </button>
+              <button
+                type="button"
+                onClick={() => aprovar(alvoAConfirmar)}
+                className="inline-flex h-11 items-center rounded-full bg-foreground px-6 text-xs font-medium text-background"
+              >
+                Confirmar aprovação
+              </button>
+            </div>
+          </div>
+        ) : (
         <div className="flex flex-wrap gap-2.5">
           {!entrega.midiaAprovada && (
             <button
               type="button"
-              disabled={processando || entrega.situacao === "EM_EDICAO"}
-              onClick={() => aprovar("MIDIA")}
+              disabled={processando || !podeAprovarMidia}
+              onClick={() => pedirConfirmacao("MIDIA")}
               className="inline-flex h-10 items-center rounded-full border border-foreground/20 px-5 text-xs font-medium transition-colors hover:border-foreground disabled:opacity-40"
             >
               Aprovar somente mídia
@@ -853,7 +955,7 @@ function DetalheEntregaView({
             <button
               type="button"
               disabled={processando}
-              onClick={() => aprovar("LEGENDA")}
+              onClick={() => pedirConfirmacao("LEGENDA")}
               className="inline-flex h-10 items-center rounded-full border border-foreground/20 px-5 text-xs font-medium transition-colors hover:border-foreground disabled:opacity-40"
             >
               Aprovar somente legenda
@@ -863,14 +965,15 @@ function DetalheEntregaView({
             (temLegenda && !entrega.legendaAprovada)) && (
             <button
               type="button"
-              disabled={processando || entrega.situacao === "EM_EDICAO"}
-              onClick={() => aprovar(temLegenda ? "AMBOS" : "MIDIA")}
+              disabled={processando || !podeAprovarMidia}
+              onClick={() => pedirConfirmacao(temLegenda ? "AMBOS" : "MIDIA")}
               className="inline-flex h-10 items-center rounded-full bg-foreground px-6 text-xs font-medium text-background disabled:opacity-40"
             >
               {temLegenda ? "Aprovar mídia e legenda" : "Aprovar entrega"}
             </button>
           )}
         </div>
+        )}
       </div>
 
       {/* LEGENDA DO POST PRONTA PARA COPIAR */}

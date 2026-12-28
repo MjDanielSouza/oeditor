@@ -1057,6 +1057,15 @@ function mesclarEntregaAdmin(
   const midiaMudou = arquivoMudou || atual.versaoMidia !== form.versaoMidia;
   const legendaMudou = atual.versaoLegenda !== versaoLegenda;
   const adminMexeuNaSituacao = form.situacao !== situacaoAoAbrir;
+  const jaFechada =
+    atual.situacao === "PRONTO" || atual.situacao === "PUBLICADO";
+  // Em ajuste só volta para o cliente com prévia nova, ou legenda nova se a mídia já está aprovada
+  const ajusteEntregue =
+    atual.situacao === "AJUSTAR" &&
+    (atual.previaUrl !== form.previaUrl ||
+      slidesMudaram ||
+      atual.versaoMidia !== form.versaoMidia ||
+      (legendaMudou && atual.midiaAprovada && !midiaMudou));
   // Arquivo trocado com o mesmo carimbo ganha carimbo novo: quem está com a tela antiga
   // aberta não consegue aprovar o arquivo novo, porque a regra confere o carimbo
   const versaoMidia =
@@ -1072,10 +1081,8 @@ function mesclarEntregaAdmin(
     // Trocou mídia ou legenda de uma entrega já fechada sem escolher a situação: volta para conferência
     situacao: adminMexeuNaSituacao
       ? form.situacao
-      : midiaMudou || legendaMudou
-        ? form.situacao === "PRONTO" || form.situacao === "PUBLICADO"
-          ? "CONFERIR"
-          : form.situacao
+      : ajusteEntregue || (jaFechada && (midiaMudou || legendaMudou))
+        ? "CONFERIR"
         : atual.situacao,
     midiaAprovada: midiaMudou ? false : atual.midiaAprovada,
     midiaAprovadaVersao: midiaMudou ? null : atual.midiaAprovadaVersao,
@@ -1182,10 +1189,6 @@ export async function responderRevisaoAdmin(params: {
         ? {
             ...e,
             pendencias: abertas,
-            situacao:
-              abertas === 0 && e.situacao === "AJUSTAR"
-                ? "CONFERIR"
-                : e.situacao,
             atualizadoEm: agora,
           }
         : e,
@@ -1218,15 +1221,11 @@ export async function responderRevisaoAdmin(params: {
     return s === "ABERTO" || s === "DUVIDA";
   }).length;
 
+  // Responder não muda a situação: o corte na tela ainda é o antigo. Quem devolve a
+  // entrega para o cliente aprovar é a versão nova (mesclarEntregaAdmin) ou o admin
   const entregaRef = doc(db, "clientes", clienteId, "entregas", entregaId);
-  const entregaSnap = await getDoc(entregaRef);
-  const sitAtual = entregaSnap.data()?.situacao;
-
   await updateDoc(entregaRef, {
     pendencias: abertas,
-    ...(abertas === 0 && sitAtual === "AJUSTAR"
-      ? { situacao: "CONFERIR" }
-      : {}),
     atualizado_em: serverTimestamp(),
   });
 }
