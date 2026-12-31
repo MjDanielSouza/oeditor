@@ -34,7 +34,7 @@ export function PortalHeader({
   aoSair,
 }: PortalHeaderProps) {
   return (
-    <header className="sticky top-0 z-40 border-b border-foreground/10 bg-background/90 backdrop-blur-md">
+    <header className="sticky top-0 [.teclado-aberto_&]:hidden z-40 border-b border-foreground/10 bg-background/90 backdrop-blur-md">
       {ehLocal && (
         <div className="border-b border-foreground/10 bg-foreground px-4 py-2 text-background">
           <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-2 text-xs">

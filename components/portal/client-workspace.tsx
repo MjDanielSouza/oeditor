@@ -463,7 +463,55 @@ function DetalheEntregaView({
     }
   }
 
+  // Celular: com o teclado aberto sobra pouca tela e o navegador empurra o vídeo
+  // para fora. Enquanto o campo rápido está em foco, o vídeo encolhe para caber
+  // junto com o campo no espaço acima do teclado, e o cabeçalho fixo e a lista de
+  // pedidos somem (a classe no <html> é lida pelo portal-header).
+  const formRapidoRef = useRef<HTMLFormElement>(null);
+  const alturaSemTeclado = useRef(0);
+  const [alturaVideoComTeclado, setAlturaVideoComTeclado] = useState<
+    number | null
+  >(null);
+
+  function definirAlturaComTeclado(altura: number | null) {
+    document.documentElement.classList.toggle("teclado-aberto", altura !== null);
+    setAlturaVideoComTeclado(altura);
+  }
+
+  useEffect(() => {
+    const vv = window.visualViewport;
+    if (!vv) return;
+    const ajustar = () => {
+      const video = videoRef.current;
+      const form = formRapidoRef.current;
+      const cheia = Math.max(window.innerHeight, alturaSemTeclado.current);
+      if (
+        !video ||
+        !form ||
+        !form.contains(document.activeElement) ||
+        vv.height > cheia - 120
+      ) {
+        definirAlturaComTeclado(null);
+        return;
+      }
+      const topo = vv.offsetTop + 8;
+      definirAlturaComTeclado(
+        Math.max(120, vv.height - form.offsetHeight - 36),
+      );
+      // Depois de o vídeo encolher, encosta ele logo abaixo do cabeçalho
+      requestAnimationFrame(() =>
+        window.scrollBy(0, video.getBoundingClientRect().top - topo),
+      );
+    };
+    vv.addEventListener("resize", ajustar);
+    return () => {
+      vv.removeEventListener("resize", ajustar);
+      document.documentElement.classList.remove("teclado-aberto");
+    };
+  }, []);
+
   function marcarPontoAtualDoVideo() {
+    alturaSemTeclado.current = window.visualViewport?.height ?? 0;
     if (videoRef.current) {
       videoRef.current.pause();
       const t = formatarTempoVideo(videoRef.current.currentTime);
@@ -859,6 +907,11 @@ function DetalheEntregaView({
                   );
                 }}
                 onError={tentarFallbackDriveEmPedacos}
+                style={
+                  alturaVideoComTeclado
+                    ? { maxHeight: alturaVideoComTeclado }
+                    : undefined
+                }
                 className={`w-full scroll-my-24 rounded-xl bg-black ${
                   entrega.formato === "video_vertical"
                     ? "max-h-[55svh] aspect-[9/16] object-contain sm:max-h-[70vh]"
@@ -867,13 +920,15 @@ function DetalheEntregaView({
               />
             </div>
 
-            <p className="mt-3 px-1 font-mono text-xs text-white/75">
+            <p
+              className={`mt-3 px-1 font-mono text-xs text-white/75 ${alturaVideoComTeclado ? "hidden" : ""}`}
+            >
               Tempo atual: {formatarTempoVideo(tempoAtual)}
               {progressoChunks !== null &&
                 ` · Carregando prévia (${progressoChunks}%)`}
             </p>
 
-            {pontosNoVideo.length > 0 && (
+            {pontosNoVideo.length > 0 && !alturaVideoComTeclado && (
               <div className="mt-3 px-1">
                 <p className="text-xs text-white/75">Pedidos neste vídeo</p>
                 <ul className="mt-1.5 flex flex-wrap gap-2">
@@ -915,7 +970,11 @@ function DetalheEntregaView({
 
             {/* Pedido rápido sem sair do vídeo: tocar no campo pausa e marca o tempo.
                 Usa o assunto escolhido no formulário completo, mais abaixo. */}
-            <form onSubmit={adicionarAoRascunho} className="mt-3 space-y-2.5">
+            <form
+              ref={formRapidoRef}
+              onSubmit={adicionarAoRascunho}
+              className="mt-3 space-y-2.5"
+            >
               <label className="block px-1 text-xs text-white/75">
                 Pedir ajuste em{" "}
                 <span className="font-mono text-white">
@@ -926,6 +985,7 @@ function DetalheEntregaView({
                   required
                   value={textoPedido}
                   onFocus={marcarPontoAtualDoVideo}
+                  onBlur={() => definirAlturaComTeclado(null)}
                   onChange={(e) => setTextoPedido(e.target.value)}
                   placeholder="Toque aqui para pausar e escrever o que muda neste ponto…"
                   className="mt-1.5 w-full rounded-2xl border border-white/25 bg-transparent p-3.5 text-base leading-relaxed text-white placeholder:text-white/50 focus:border-white focus:outline-none sm:text-sm"
