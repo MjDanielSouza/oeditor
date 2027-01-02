@@ -6,9 +6,9 @@ import { Footer } from "@/components/footer";
 import { informacoes, linkWhatsapp, planos } from "@/lib/igrejas";
 import { basePath } from "@/lib/site";
 
-const titulo = "Planos de edição de vídeo e design para igrejas | O editor";
+const titulo = "Planos de edição de vídeo e animação para igrejas | O editor";
 const descricao =
-  "Edição de vídeo, design e locução para avisos, cortes da mensagem e eventos. Planos mensais a partir de R$ 250.";
+  "Edição de vídeo, animação e locução para avisos, cortes da mensagem e eventos. Planos mensais a partir de R$ 250.";
 
 export const metadata: Metadata = {
   title: titulo,
@@ -63,7 +63,7 @@ export default function IgrejasPage() {
             cabeça
           </h1>
           <p className="mt-6 max-w-2xl text-base leading-relaxed text-muted sm:text-lg">
-            Edição de vídeo, design e locução para avisos, cortes
+            Edição de vídeo, animação e locução para avisos, cortes
             da mensagem e eventos. Você envia o material, nós entregamos pronto
             para o telão e as redes sociais. Planos a partir de R$&nbsp;250 por
             mês (1º&nbsp;mês: R$&nbsp;500).
@@ -92,7 +92,7 @@ export default function IgrejasPage() {
         >
           <div className="mx-auto max-w-7xl px-6 py-16 sm:px-10 sm:py-24">
             <h2 className="max-w-3xl text-3xl font-semibold tracking-tight sm:text-5xl">
-              Planos mensais de edição e design para igrejas
+              Planos mensais de edição e animação para igrejas
             </h2>
             <p className="mt-5 max-w-xl text-base leading-relaxed text-muted">
               Escolha o formato ideal para a rotina da sua igreja e mantenha sua

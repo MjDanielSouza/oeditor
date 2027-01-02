@@ -28,10 +28,10 @@ export const metadata: Metadata = {
     type: "website",
     images: [
       {
-        url: `${basePath}/photos/daniel-compartilhar.jpg`,
+        url: `${basePath}/photos/venda-compartilhar.jpg`,
         width: 1200,
         height: 630,
-        alt: "Daniel Souza na ilha de edição",
+        alt: "O editor: Mande bruto. Receba pronto.",
       },
     ],
   },
@@ -82,13 +82,17 @@ export default function AmostraPage() {
             <a href="#como-funciona" className="hidden hover:underline md:block">Como funciona</a>
             <a href="#clientes" className="hidden hover:underline md:block">Clientes</a>
             <a href="#perguntas" className="hidden hover:underline md:block">Perguntas</a>
-            <a href="#planos" className="hover:underline">Planos</a>
-            <PageLink
-              href="/clientes/"
-              className="inline-flex h-10 items-center rounded-full bg-foreground px-5 font-medium text-background"
-            >
-              Entrar
+            <PageLink href="/clientes/" className="py-3 hover:underline">
+              {/* No celular o nome inteiro quebra em duas linhas. */}
+              <span className="sm:hidden">Entrar</span>
+              <span className="hidden sm:inline">Área do cliente</span>
             </PageLink>
+            <a
+              href="#planos"
+              className="inline-flex h-11 items-center rounded-full bg-foreground px-5 font-medium text-background"
+            >
+              Planos
+            </a>
           </div>
         </nav>
       </header>
@@ -131,6 +135,7 @@ export default function AmostraPage() {
         </section>
 
         <section id="trabalhos" aria-label="Compilado de trabalhos" className="scroll-mt-16">
+          <p className={`${largura} pb-4 text-sm text-muted`}>Trabalhos reais, em 30 segundos.</p>
           <ShowReel />
         </section>
 
