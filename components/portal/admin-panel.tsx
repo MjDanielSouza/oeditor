@@ -1,9 +1,12 @@
 "use client";
 
 import { useMemo, useState } from "react";
+import { DetalhesJob } from "@/components/portal/client-jobs";
 import type { EstadoDemo } from "@/lib/demo-data";
 import {
+  aceitarJobAdmin,
   atualizarPermissaoUsuarioAdmin,
+  recusarJobAdmin,
   removerConviteAdmin,
   responderRevisaoAdmin,
   salvarConvitePorEmailAdmin,
@@ -12,14 +15,18 @@ import {
   type ModoDemo,
 } from "@/lib/portal-service";
 import {
-  calcularVersaoLegenda,
+  criarEntregaVazia,
   formatarDataHora,
   gerarCarimboVersao,
+  LIMITES_JOB,
+  proximoNumeroEntrega,
+  rotuloSituacaoJob,
   type ContaUsuario,
   type EntregaCliente,
   type FichaCliente,
   type FormatoEntrega,
   type ItemCronograma,
+  type JobCliente,
   type LinkUtil,
   type NivelConta,
   type SituacaoEntrega,
@@ -39,7 +46,7 @@ type AdminPanelProps = {
   aoInspecionarCliente: (clienteId: string) => void;
 };
 
-type AbaAdmin = "contas" | "clientes" | "entregas" | "revisoes";
+type AbaAdmin = "contas" | "clientes" | "jobs" | "entregas" | "revisoes";
 
 export function AdminPanel({
   modoDemo,
@@ -83,6 +90,13 @@ export function AdminPanel({
       chave: "clientes",
       rotulo: "Clientes e contratos",
       badge: panorama.clientes.length,
+    },
+    {
+      chave: "jobs",
+      rotulo: "Jobs novos",
+      badge:
+        panorama.jobs.filter((j) => j.situacao === "ENVIADO").length ||
+        undefined,
     },
     {
       chave: "entregas",
@@ -160,6 +174,14 @@ export function AdminPanel({
             panorama={panorama}
             aoRecarregar={aoRecarregar}
             aoInspecionarCliente={aoInspecionarCliente}
+            avisar={avisar}
+          />
+        )}
+        {aba === "jobs" && (
+          <AbaJobsAdmin
+            modoDemo={modoDemo}
+            panorama={panorama}
+            aoRecarregar={aoRecarregar}
             avisar={avisar}
           />
         )}
@@ -503,6 +525,7 @@ function criarFichaVazia(): FichaCliente {
     avisoEditor: "",
     cronograma: [],
     linksUteis: [],
+    pastaEntradaUrl: "",
     atualizadoEm: new Date().toISOString(),
   };
 }
@@ -780,6 +803,23 @@ function AbaClientesAdmin({
           </div>
         </div>
 
+        <label className="block border-t border-foreground/10 pt-6 text-xs text-muted">
+          Pasta de entrada no Google Drive (compartilhada só com este cliente)
+          <input
+            type="url"
+            value={ficha.pastaEntradaUrl}
+            onChange={(e) =>
+              setFicha({ ...ficha, pastaEntradaUrl: e.target.value })
+            }
+            placeholder="https://drive.google.com/drive/folders/..."
+            className="mt-1 h-11 w-full rounded-xl border border-foreground/15 bg-transparent px-3.5 text-sm text-foreground"
+          />
+          <span className="mt-1.5 block">
+            É o destino do botão &quot;Enviar arquivos&quot; do cliente. O site
+            só guarda o link: o compartilhamento é feito no Drive.
+          </span>
+        </label>
+
         {/* Links úteis */}
         <div className="border-t border-foreground/10 pt-6">
           <h3 className="text-xs uppercase tracking-[0.22em] text-muted">
@@ -848,31 +888,6 @@ function AbaClientesAdmin({
   );
 }
 
-function criarEntregaVazia(clienteId: string, proximoNumero: string): EntregaCliente {
-  return {
-    id: "",
-    clienteId,
-    numero: proximoNumero,
-    titulo: "",
-    formato: "video_vertical",
-    situacao: "CONFERIR",
-    previaUrl: "",
-    drivePreviaId: "",
-    altaUrl: "",
-    capaUrl: "",
-    slides: [],
-    legendaPost: "",
-    versaoMidia: gerarCarimboVersao("v1"),
-    versaoLegenda: calcularVersaoLegenda(""),
-    midiaAprovada: false,
-    midiaAprovadaVersao: null,
-    legendaAprovada: false,
-    legendaAprovadaVersao: null,
-    pendencias: 0,
-    atualizadoEm: new Date().toISOString(),
-  };
-}
-
 function AbaEntregasAdmin({
   modoDemo,
   panorama,
@@ -896,7 +911,7 @@ function AbaEntregasAdmin({
     [panorama.entregas, clienteFiltro],
   );
 
-  const proximoNumero = String(entregasDoCliente.length + 1).padStart(3, "0");
+  const proximoNumero = proximoNumeroEntrega(entregasDoCliente);
   const [form, setForm] = useState<EntregaCliente>(() =>
     entregasDoCliente[0] ?? criarEntregaVazia(clienteFiltro, proximoNumero),
   );
@@ -919,10 +934,7 @@ function AbaEntregasAdmin({
     const lista = panorama.entregas.filter((e) => e.clienteId === novoClienteId);
     abrirEntrega(
       lista[0] ??
-        criarEntregaVazia(
-          novoClienteId,
-          String(lista.length + 1).padStart(3, "0"),
-        ),
+        criarEntregaVazia(novoClienteId, proximoNumeroEntrega(lista)),
     );
   }
 
@@ -1171,6 +1183,204 @@ function AbaEntregasAdmin({
           {salvando ? "Salvando entrega…" : "Salvar entrega"}
         </button>
       </form>
+    </div>
+  );
+}
+
+function AbaJobsAdmin({
+  modoDemo,
+  panorama,
+  aoRecarregar,
+  avisar,
+}: {
+  modoDemo: ModoDemo;
+  panorama: EstadoDemo;
+  aoRecarregar: () => Promise<void>;
+  avisar: (msg: string) => void;
+}) {
+  const [apenasNovos, setApenasNovos] = useState(true);
+  // Um por vez na fila inteira: dois aceites juntos pegariam o mesmo número de entrega
+  const [ocupado, setOcupado] = useState(false);
+
+  // Mais antigo primeiro. Rascunho ainda é do cliente e não aparece aqui
+  const jobs = panorama.jobs
+    .filter((j) =>
+      apenasNovos ? j.situacao === "ENVIADO" : j.situacao !== "RASCUNHO",
+    )
+    .sort((a, b) => (a.enviadoEm ?? "").localeCompare(b.enviadoEm ?? ""));
+
+  async function executar(acao: () => Promise<void>, mensagem: string) {
+    if (ocupado) return;
+    setOcupado(true);
+    try {
+      await acao();
+      await aoRecarregar();
+      avisar(mensagem);
+    } catch (err) {
+      avisar(err instanceof Error ? err.message : "Erro ao responder o job.");
+    } finally {
+      setOcupado(false);
+    }
+  }
+
+  return (
+    <div className="space-y-6">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <h2 className="text-xl font-semibold tracking-tight">Jobs novos</h2>
+          <p className="mt-1 text-sm text-muted">
+            Aceitar cria a entrega em RECEBIDO com o próximo número. O material
+            fica na pasta de entrada até você mover para a pasta do job.
+          </p>
+        </div>
+        <button
+          type="button"
+          onClick={() => setApenasNovos((v) => !v)}
+          className="inline-flex h-9 items-center rounded-full border border-foreground/20 px-4 text-xs font-medium"
+        >
+          {apenasNovos ? "Mostrando apenas novos" : "Mostrando todos os jobs"}
+        </button>
+      </div>
+
+      {panorama.falhaAoLerJobs && (
+        <p
+          role="alert"
+          className="border-l-2 border-red-700 py-1 pl-4 text-sm text-red-800"
+        >
+          Não foi possível ler os jobs de um ou mais clientes. Esta lista pode
+          estar incompleta: atualize a página para tentar de novo.
+        </p>
+      )}
+
+      {jobs.length === 0 ? (
+        <p className="border-y border-foreground/10 py-12 text-sm text-muted">
+          Nenhum job {apenasNovos ? "novo" : "enviado"} neste momento.
+        </p>
+      ) : (
+        <div className="divide-y divide-foreground/10 border-y border-foreground/10">
+          {jobs.map((job) => (
+            <LinhaJobAdmin
+              key={job.id}
+              job={job}
+              cliente={panorama.clientes.find((c) => c.id === job.clienteId)}
+              numeroEntrega={
+                panorama.entregas.find((e) => e.id === job.entregaId)?.numero
+              }
+              ocupado={ocupado}
+              aoAceitar={() =>
+                executar(
+                  () => aceitarJobAdmin(modoDemo, job.clienteId, job.id),
+                  `Job "${job.titulo}" aceito. A entrega já está em "Entregas e vídeos".`,
+                )
+              }
+              aoRecusar={(motivo) =>
+                executar(
+                  () =>
+                    recusarJobAdmin(modoDemo, job.clienteId, job.id, motivo),
+                  `Job "${job.titulo}" recusado. O cliente vê o motivo na página dele.`,
+                )
+              }
+            />
+          ))}
+        </div>
+      )}
+    </div>
+  );
+}
+
+function LinhaJobAdmin({
+  job,
+  cliente,
+  numeroEntrega,
+  ocupado,
+  aoAceitar,
+  aoRecusar,
+}: {
+  job: JobCliente;
+  cliente: FichaCliente | undefined;
+  numeroEntrega: string | undefined;
+  ocupado: boolean;
+  aoAceitar: () => void;
+  aoRecusar: (motivo: string) => void;
+}) {
+  const [motivo, setMotivo] = useState("");
+
+  return (
+    <div className="grid grid-cols-1 gap-6 py-6 lg:grid-cols-[1.15fr_1fr]">
+      <div className="min-w-0 space-y-3">
+        <div>
+          <p className="font-mono text-xs text-muted">
+            {cliente?.nome ?? job.clienteId} · enviado em{" "}
+            {formatarDataHora(job.enviadoEm)}
+          </p>
+          <h3 className="mt-1 break-words text-lg font-medium tracking-tight">
+            {job.titulo}
+          </h3>
+        </div>
+        <DetalhesJob job={job} />
+        {cliente?.pastaEntradaUrl ? (
+          <a
+            href={cliente.pastaEntradaUrl}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="inline-flex h-10 items-center gap-2 rounded-full border border-foreground/20 px-4 text-xs font-medium"
+          >
+            Abrir pasta de entrada <span aria-hidden="true">↗</span>
+          </a>
+        ) : (
+          <p className="text-xs text-muted">
+            Este cliente ainda não tem pasta de entrada. Cadastre o link em
+            Clientes e contratos.
+          </p>
+        )}
+      </div>
+
+      {job.situacao === "ENVIADO" ? (
+        <form
+          onSubmit={(e) => {
+            e.preventDefault();
+            aoRecusar(motivo);
+          }}
+          className="space-y-3"
+        >
+          <button
+            type="button"
+            disabled={ocupado}
+            onClick={aoAceitar}
+            className="inline-flex h-11 items-center rounded-full bg-foreground px-6 text-sm font-medium text-background disabled:opacity-40"
+          >
+            Aceitar e criar entrega
+          </button>
+          <label className="block text-xs text-muted">
+            Ou recuse, com o motivo que o cliente vai ler
+            <textarea
+              rows={2}
+              required
+              maxLength={LIMITES_JOB.motivoRecusa}
+              value={motivo}
+              onChange={(e) => setMotivo(e.target.value)}
+              className="mt-1 w-full rounded-2xl border border-foreground/15 bg-transparent p-3 text-sm text-foreground"
+            />
+          </label>
+          <button
+            type="submit"
+            disabled={ocupado}
+            className="inline-flex h-11 items-center rounded-full border border-foreground/20 px-6 text-sm font-medium disabled:opacity-40"
+          >
+            Recusar
+          </button>
+        </form>
+      ) : (
+        <div className="text-sm">
+          <p className="font-medium">
+            {rotuloSituacaoJob(job.situacao)}
+            {numeroEntrega ? ` · entrega #${numeroEntrega}` : ""}
+          </p>
+          {job.motivoRecusa && (
+            <p className="mt-1 text-muted">{job.motivoRecusa}</p>
+          )}
+        </div>
+      )}
     </div>
   );
 }

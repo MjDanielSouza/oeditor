@@ -4,6 +4,7 @@ import {
   type ConviteEmail,
   type EntregaCliente,
   type FichaCliente,
+  type JobCliente,
   type RevisaoEntrega,
 } from "@/lib/portal-types";
 
@@ -13,9 +14,11 @@ export type EstadoDemo = {
   clientes: FichaCliente[];
   entregas: EntregaCliente[];
   revisoesPorEntrega: Record<string, RevisaoEntrega[]>;
+  jobs: JobCliente[];
+  falhaAoLerJobs?: boolean; // só no Firestore: a lista de jobs pode estar incompleta
 };
 
-const STORAGE_KEY = "oeditor_demo_state_v4";
+const STORAGE_KEY = "oeditor_demo_state_v5";
 
 // Este arquivo vai no JavaScript publicado: usar só pessoas, empresas e e-mails inventados
 // (domínio reservado `.example`), nunca dados de clientes reais.
@@ -136,6 +139,8 @@ function criarEstadoDemoInicial(): EstadoDemo {
             url: "https://drive.google.com/",
           },
         ],
+        pastaEntradaUrl:
+          "https://drive.google.com/drive/folders/PASTA-DE-EXEMPLO-DO-DEMO",
         atualizadoEm: "2026-12-19T17:45:00.000Z",
       },
       {
@@ -163,6 +168,7 @@ function criarEstadoDemoInicial(): EstadoDemo {
             url: "https://drive.google.com/",
           },
         ],
+        pastaEntradaUrl: "",
         atualizadoEm: "2026-12-18T19:00:00.000Z",
       },
     ],
@@ -292,6 +298,40 @@ function criarEstadoDemoInicial(): EstadoDemo {
         legendaAprovadaVersao: null,
         pendencias: 1,
         atualizadoEm: "2026-12-18T18:30:00.000Z",
+      },
+    ],
+    jobs: [
+      {
+        id: "job-rota-1",
+        clienteId: "rota-horizonte",
+        titulo: "Transmissão ao vivo do festival",
+        formato: "video_horizontal",
+        briefing: "Cobertura ao vivo dos dois dias do festival de inverno.",
+        dataDesejada: "2026-12-14",
+        referencias: "",
+        situacao: "RECUSADO",
+        motivoRecusa:
+          "Transmissão ao vivo não faz parte do pacote. Posso editar um resumo com o material gravado.",
+        entregaId: null,
+        criadoEm: "2026-12-10T13:00:00.000Z",
+        enviadoEm: "2026-12-10T13:20:00.000Z",
+        respondidoEm: "2026-12-11T10:00:00.000Z",
+      },
+      {
+        id: "job-vertente-1",
+        clienteId: "clinica-vertente",
+        titulo: "Corte vertical do Episódio 01",
+        formato: "video_vertical",
+        briefing:
+          "Um corte de até 60 segundos com a parte sobre sono, para publicar junto com o episódio.",
+        dataDesejada: "2027-01-08",
+        referencias: "https://exemplo.example/referencia-de-ritmo",
+        situacao: "ENVIADO",
+        motivoRecusa: "",
+        entregaId: null,
+        criadoEm: "2026-12-19T12:00:00.000Z",
+        enviadoEm: "2026-12-19T12:10:00.000Z",
+        respondidoEm: null,
       },
     ],
     revisoesPorEntrega: {

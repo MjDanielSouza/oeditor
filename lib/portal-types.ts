@@ -47,6 +47,7 @@ export type FichaCliente = {
   avisoEditor: string;
   cronograma: ItemCronograma[];
   linksUteis: LinkUtil[];
+  pastaEntradaUrl: string; // pasta do Drive compartilhada só com este cliente; vazio = ainda não há
   atualizadoEm: string;
 };
 
@@ -135,6 +136,33 @@ export type RevisaoEntrega = {
   respondidoEm: string | null;
 };
 
+export type SituacaoJob = "RASCUNHO" | "ENVIADO" | "ACEITO" | "RECUSADO";
+
+/** Pedido de trabalho aberto pelo cliente. Só vira entrega quando o admin aceita. */
+export type JobCliente = {
+  id: string;
+  clienteId: string;
+  titulo: string;
+  formato: FormatoEntrega;
+  briefing: string;
+  dataDesejada: string | null; // YYYY-MM-DD, desejada e não prometida
+  referencias: string; // um link por linha
+  situacao: SituacaoJob;
+  motivoRecusa: string;
+  entregaId: string | null;
+  criadoEm: string;
+  enviadoEm: string | null;
+  respondidoEm: string | null;
+};
+
+/** Os mesmos limites valem em `backend/firestore.rules` (jobValido). */
+export const LIMITES_JOB = {
+  titulo: 120,
+  briefing: 4000,
+  referencias: 2000,
+  motivoRecusa: 500,
+} as const;
+
 export type RascunhoAjuste = {
   idLocal: string;
   onde: OndeAjuste;
@@ -166,6 +194,56 @@ export function gerarCarimboVersao(sufixo: string): string {
   const dd = (n: number) => String(n).padStart(2, "0");
   const data = `${agora.getFullYear()}-${dd(agora.getMonth() + 1)}-${dd(agora.getDate())}`;
   return `${data} ${dd(agora.getHours())}:${dd(agora.getMinutes())} · ${sufixo}`;
+}
+
+export function criarEntregaVazia(
+  clienteId: string,
+  numero: string,
+): EntregaCliente {
+  return {
+    id: "",
+    clienteId,
+    numero,
+    titulo: "",
+    formato: "video_vertical",
+    situacao: "CONFERIR",
+    previaUrl: "",
+    drivePreviaId: "",
+    altaUrl: "",
+    capaUrl: "",
+    slides: [],
+    legendaPost: "",
+    versaoMidia: gerarCarimboVersao("v1"),
+    versaoLegenda: calcularVersaoLegenda(""),
+    midiaAprovada: false,
+    midiaAprovadaVersao: null,
+    legendaAprovada: false,
+    legendaAprovadaVersao: null,
+    pendencias: 0,
+    atualizadoEm: new Date().toISOString(),
+  };
+}
+
+/** Maior número já usado + 1: contar as entregas repetiria número se alguma pulou a sequência. */
+export function proximoNumeroEntrega(entregas: { numero: string }[]): string {
+  const maior = Math.max(
+    0,
+    ...entregas.map((e) => Number.parseInt(e.numero, 10) || 0),
+  );
+  return String(maior + 1).padStart(3, "0");
+}
+
+export function rotuloSituacaoJob(situacao: SituacaoJob): string {
+  switch (situacao) {
+    case "RASCUNHO":
+      return "Rascunho";
+    case "ENVIADO":
+      return "Aguardando resposta";
+    case "ACEITO":
+      return "Aceito";
+    case "RECUSADO":
+      return "Não aceito";
+  }
 }
 
 export function contaEmDia(ate: string | null): boolean {

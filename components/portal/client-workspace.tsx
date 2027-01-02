@@ -10,6 +10,7 @@ import {
   resolverUrlMidia,
   temProxyDriveConfigurado,
 } from "@/lib/drive";
+import { ClientJobs } from "@/components/portal/client-jobs";
 import type { DadosPainelCliente, ModoDemo } from "@/lib/portal-service";
 import {
   aprovarEntregaCliente,
@@ -70,7 +71,7 @@ export function ClientWorkspace({
   aoRecarregarDados,
   seletorAdmin,
 }: ClientWorkspaceProps) {
-  const { ficha, entregas, revisoesPorEntrega } = dados;
+  const { ficha, entregas, revisoesPorEntrega, jobs } = dados;
   const detalheRef = useRef<HTMLDivElement>(null);
 
   function abrirEntrega(id: string) {
@@ -232,7 +233,24 @@ export function ClientWorkspace({
         )}
       </section>
 
-      {/* 2. ENTREGAS, PLAYER, AJUSTES E APROVAÇÃO */}
+      {/* 2. JOBS ABERTOS PELO CLIENTE */}
+      <ClientJobs
+        key={ficha.id}
+        modoDemo={modoDemo}
+        ficha={ficha}
+        jobs={jobs}
+        entregas={entregas}
+        emailConta={conta.email}
+        podeAbrir={conta.nivel === "cliente"}
+        aoRecarregarDados={aoRecarregarDados}
+        aoAbrirEntrega={(id) => {
+          setFiltro("todas");
+          document.getElementById("entregas")?.scrollIntoView();
+          abrirEntrega(id);
+        }}
+      />
+
+      {/* 3. ENTREGAS, PLAYER, AJUSTES E APROVAÇÃO */}
       <section id="entregas" className="scroll-mt-20 pt-10">
         <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
           <h2 className="text-2xl font-semibold tracking-tight">
@@ -330,14 +348,25 @@ export function ClientWorkspace({
 
             {/* Painel de detalhe da entrega selecionada */}
             <div ref={detalheRef} className="min-w-0">
-              {entregas.length > 1 && (
-                <a
-                  href="#entregas"
-                  className="mb-1 inline-flex h-10 items-center text-xs text-muted underline underline-offset-4 lg:hidden"
-                >
-                  Ver todas as entregas ({entregas.length})
-                </a>
-              )}
+              <div className="mb-1 flex flex-wrap items-center justify-between gap-x-4 lg:hidden">
+                {entregas.length > 1 && (
+                  <a
+                    href="#entregas"
+                    className="inline-flex h-10 items-center text-xs text-muted underline underline-offset-4"
+                  >
+                    Ver todas as entregas ({entregas.length})
+                  </a>
+                )}
+                {/* A página já abre aqui no celular, abaixo da seção de jobs */}
+                {conta.nivel === "cliente" && jobs && (
+                  <a
+                    href="#jobs"
+                    className="inline-flex h-10 items-center rounded-full border border-foreground/25 px-4 text-xs font-medium"
+                  >
+                    Novo job
+                  </a>
+                )}
+              </div>
               {entregaAtual && (
                 <DetalheEntregaView
                   key={entregaAtual.id}

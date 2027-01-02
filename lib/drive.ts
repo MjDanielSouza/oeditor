@@ -21,6 +21,19 @@ export function extrairDriveId(entrada: string): string {
   return "";
 }
 
+/**
+ * Link limpo de uma pasta do Drive, ou "" se não for uma. Tira o "/u/0/", que abriria
+ * a pasta na conta errada para quem usa mais de uma conta Google.
+ */
+export function normalizarPastaDrive(entrada: string): string {
+  const id = (entrada || "")
+    .trim()
+    .match(
+      /^https:\/\/drive\.google\.com\/drive\/(?:u\/\d+\/)?folders\/([a-zA-Z0-9_-]{10,})(?:[/?#]|$)/,
+    )?.[1];
+  return id ? `https://drive.google.com/drive/folders/${id}` : "";
+}
+
 export function resolverUrlMidia(url: string, driveFileId?: string): string {
   const id = driveFileId || extrairDriveId(url);
   if (id) {

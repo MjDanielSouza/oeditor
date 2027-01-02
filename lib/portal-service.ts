@@ -23,7 +23,7 @@ import {
   lerEstadoDemo,
   type EstadoDemo,
 } from "@/lib/demo-data";
-import { extrairDriveId } from "@/lib/drive";
+import { extrairDriveId, normalizarPastaDrive } from "@/lib/drive";
 import {
   criarProvedorGoogle,
   ehAmbienteLocal,
@@ -33,12 +33,16 @@ import {
 } from "@/lib/firebase";
 import {
   calcularVersaoLegenda,
+  criarEntregaVazia,
   gerarCarimboVersao,
+  LIMITES_JOB,
+  proximoNumeroEntrega,
   sanitizarTextoCliente,
   type ContaUsuario,
   type ConviteEmail,
   type EntregaCliente,
   type FichaCliente,
+  type JobCliente,
   type NivelConta,
   type RascunhoAjuste,
   type RevisaoEntrega,
@@ -119,6 +123,7 @@ function mapearDocCliente(id: string, d: Record<string, unknown>): FichaCliente 
     linksUteis: Array.isArray(d.linksUteis)
       ? (d.linksUteis as FichaCliente["linksUteis"])
       : [],
+    pastaEntradaUrl: String(d.pastaEntradaUrl ?? ""),
     atualizadoEm: timestampParaIso(d.atualizado_em) ?? new Date().toISOString(),
   };
 }
@@ -185,6 +190,45 @@ function mapearDocRevisao(
     criadoEm: timestampParaIso(d.criado_em) ?? new Date().toISOString(),
     respondidoEm: timestampParaIso(d.respondido_em),
   };
+}
+
+function mapearDocJob(
+  clienteId: string,
+  id: string,
+  d: Record<string, unknown>,
+): JobCliente {
+  return {
+    id,
+    clienteId,
+    titulo: String(d.titulo ?? ""),
+    formato: (d.formato as JobCliente["formato"]) ?? "video_vertical",
+    briefing: String(d.briefing ?? ""),
+    dataDesejada: d.dataDesejada ? String(d.dataDesejada) : null,
+    referencias: String(d.referencias ?? ""),
+    situacao: (d.situacao as JobCliente["situacao"]) ?? "RASCUNHO",
+    motivoRecusa: String(d.motivoRecusa ?? ""),
+    entregaId: d.entregaId ? String(d.entregaId) : null,
+    criadoEm: timestampParaIso(d.criado_em) ?? new Date().toISOString(),
+    enviadoEm: timestampParaIso(d.enviado_em),
+    respondidoEm: timestampParaIso(d.respondido_em),
+  };
+}
+
+/** Devolve null se falhar: jobs fora do ar não podem derrubar entregas e aprovações. */
+async function carregarJobs(clienteId: string): Promise<JobCliente[] | null> {
+  const snap = await getDocs(
+    query(
+      collection(obterDb(), "clientes", clienteId, "jobs"),
+      orderBy("criado_em", "desc"),
+    ),
+  ).catch((err) => {
+    console.error("Falha ao ler os jobs:", err);
+    return null;
+  });
+  if (!snap) return null;
+  return snap.docs.map((d) =>
+    mapearDocJob(clienteId, d.id, d.data() as Record<string, unknown>),
+  );
 }
 
 async function sincronizarContaNoLogin(user: User): Promise<ContaUsuario> {
@@ -352,6 +396,7 @@ export type DadosPainelCliente = {
   ficha: FichaCliente;
   entregas: EntregaCliente[];
   revisoesPorEntrega: Record<string, RevisaoEntrega[]>;
+  jobs: JobCliente[] | null; // null = a leitura falhou; o resto da página continua valendo
 };
 
 export async function carregarDadosDoCliente(
@@ -370,7 +415,10 @@ export async function carregarDadosDoCliente(
       revisoesPorEntrega[entrega.id] =
         estado.revisoesPorEntrega[entrega.id] ?? [];
     }
-    return { ficha, entregas, revisoesPorEntrega };
+    const jobs = estado.jobs
+      .filter((j) => j.clienteId === clienteId)
+      .sort((a, b) => b.criadoEm.localeCompare(a.criadoEm));
+    return { ficha, entregas, revisoesPorEntrega, jobs };
   }
 
   const db = obterDb();
@@ -413,7 +461,8 @@ export async function carregarDadosDoCliente(
     }),
   );
 
-  return { ficha, entregas, revisoesPorEntrega };
+  const jobs = await carregarJobs(clienteId);
+  return { ficha, entregas, revisoesPorEntrega, jobs };
 }
 
 export type ResultadoAcaoVersao =
@@ -826,6 +875,102 @@ export async function aprovarEntregaCliente(params: {
   });
 }
 
+export type ConteudoJob = Pick<
+  JobCliente,
+  "titulo" | "formato" | "briefing" | "dataDesejada" | "referencias"
+>;
+
+const JOB_JA_ENVIADO =
+  "Este job já foi enviado e não pode mais ser alterado. Atualize a página para ver a situação.";
+
+function limparConteudoJob(c: ConteudoJob): ConteudoJob {
+  const conteudo: ConteudoJob = {
+    titulo: c.titulo.trim().slice(0, LIMITES_JOB.titulo),
+    formato: c.formato,
+    briefing: c.briefing.trim().slice(0, LIMITES_JOB.briefing),
+    dataDesejada: c.dataDesejada || null,
+    referencias: c.referencias.trim().slice(0, LIMITES_JOB.referencias),
+  };
+  if (!conteudo.titulo) throw new Error("Dê um título ao job.");
+  return conteudo;
+}
+
+/** Cria ou atualiza o rascunho. O `jobId` nasce na tela: salvar de novo nunca duplica. */
+export async function salvarRascunhoJob(params: {
+  modoDemo: ModoDemo;
+  clienteId: string;
+  jobId: string;
+  conteudo: ConteudoJob;
+}): Promise<void> {
+  const { modoDemo, clienteId, jobId } = params;
+  const conteudo = limparConteudoJob(params.conteudo);
+
+  if (modoDemo) {
+    const estado = lerEstadoDemo();
+    const atual = estado.jobs.find((j) => j.id === jobId);
+    if (atual && atual.situacao !== "RASCUNHO") throw new Error(JOB_JA_ENVIADO);
+    const final: JobCliente = {
+      id: jobId,
+      clienteId,
+      situacao: "RASCUNHO",
+      motivoRecusa: "",
+      entregaId: null,
+      criadoEm: atual?.criadoEm ?? new Date().toISOString(),
+      enviadoEm: null,
+      respondidoEm: null,
+      ...conteudo,
+    };
+    estado.jobs = [...estado.jobs.filter((j) => j.id !== jobId), final];
+    gravarEstadoDemo(estado);
+    return;
+  }
+
+  const db = obterDb();
+  const ref = doc(db, "clientes", clienteId, "jobs", jobId);
+  await runTransaction(db, async (tx) => {
+    const snap = await tx.get(ref);
+    if (!snap.exists()) {
+      tx.set(ref, {
+        ...conteudo,
+        situacao: "RASCUNHO",
+        criado_em: serverTimestamp(),
+      });
+      return;
+    }
+    if (snap.data().situacao !== "RASCUNHO") throw new Error(JOB_JA_ENVIADO);
+    tx.update(ref, conteudo);
+  });
+}
+
+/** Salva o rascunho e passa para ENVIADO. As regras só aceitam envio de um rascunho já gravado. */
+export async function enviarJob(params: {
+  modoDemo: ModoDemo;
+  clienteId: string;
+  jobId: string;
+  conteudo: ConteudoJob;
+}): Promise<void> {
+  const { modoDemo, clienteId, jobId, conteudo } = params;
+  if (!conteudo.briefing.trim()) {
+    throw new Error("Escreva o que você precisa antes de enviar.");
+  }
+  await salvarRascunhoJob(params);
+
+  if (modoDemo) {
+    const estado = lerEstadoDemo();
+    const agora = new Date().toISOString();
+    estado.jobs = estado.jobs.map((j) =>
+      j.id === jobId ? { ...j, situacao: "ENVIADO", enviadoEm: agora } : j,
+    );
+    gravarEstadoDemo(estado);
+    return;
+  }
+
+  await updateDoc(doc(obterDb(), "clientes", clienteId, "jobs", jobId), {
+    situacao: "ENVIADO",
+    enviado_em: serverTimestamp(),
+  });
+}
+
 // ============================================================================
 // OPERAÇÕES DO PAINEL ADMINISTRATIVO (DANIEL)
 // ============================================================================
@@ -863,8 +1008,13 @@ export async function carregarPanoramaAdmin(
 
   const entregas: EntregaCliente[] = [];
   const revisoesPorEntrega: Record<string, RevisaoEntrega[]> = {};
+  const jobs: JobCliente[] = [];
+  let falhaAoLerJobs = false;
 
   for (const cliente of clientes) {
+    const jobsDoCliente = await carregarJobs(cliente.id);
+    if (jobsDoCliente) jobs.push(...jobsDoCliente);
+    else falhaAoLerJobs = true;
     const entSnap = await getDocs(
       query(
         collection(db, "clientes", cliente.id, "entregas"),
@@ -898,7 +1048,15 @@ export async function carregarPanoramaAdmin(
     }
   }
 
-  return { usuarios, convites, clientes, entregas, revisoesPorEntrega };
+  return {
+    usuarios,
+    convites,
+    clientes,
+    entregas,
+    revisoesPorEntrega,
+    jobs,
+    falhaAoLerJobs,
+  };
 }
 
 export async function atualizarPermissaoUsuarioAdmin(params: {
@@ -1004,7 +1162,18 @@ export async function salvarFichaClienteAdmin(
   const jaExiste = "Já existe um cliente com esse nome. Mude o nome ou edite a ficha que já existe.";
 
   const agora = new Date().toISOString();
-  const fichaFinal: FichaCliente = { ...ficha, id: slug, atualizadoEm: agora };
+  const pastaEntradaUrl = normalizarPastaDrive(ficha.pastaEntradaUrl);
+  if (ficha.pastaEntradaUrl.trim() && !pastaEntradaUrl) {
+    throw new Error(
+      "A pasta de entrada precisa ser o link de uma pasta do Google Drive (drive.google.com/drive/folders/…).",
+    );
+  }
+  const fichaFinal: FichaCliente = {
+    ...ficha,
+    id: slug,
+    pastaEntradaUrl,
+    atualizadoEm: agora,
+  };
 
   if (modoDemo) {
     const estado = lerEstadoDemo();
@@ -1030,6 +1199,7 @@ export async function salvarFichaClienteAdmin(
     avisoEditor: fichaFinal.avisoEditor,
     cronograma: fichaFinal.cronograma,
     linksUteis: fichaFinal.linksUteis,
+    pastaEntradaUrl: fichaFinal.pastaEntradaUrl,
     atualizado_em: serverTimestamp(),
   });
 }
@@ -1101,6 +1271,29 @@ function mesclarEntregaAdmin(
   };
 }
 
+function camposDaEntrega(e: EntregaCliente) {
+  return {
+    numero: e.numero,
+    titulo: e.titulo,
+    formato: e.formato,
+    situacao: e.situacao,
+    previaUrl: e.previaUrl,
+    drivePreviaId: e.drivePreviaId,
+    altaUrl: e.altaUrl,
+    capaUrl: e.capaUrl,
+    slides: e.slides,
+    legendaPost: e.legendaPost,
+    versaoMidia: e.versaoMidia,
+    versaoLegenda: e.versaoLegenda,
+    midiaAprovada: e.midiaAprovada,
+    midiaAprovadaVersao: e.midiaAprovadaVersao,
+    legendaAprovada: e.legendaAprovada,
+    legendaAprovadaVersao: e.legendaAprovadaVersao,
+    pendencias: e.pendencias,
+    atualizado_em: serverTimestamp(),
+  };
+}
+
 /** Salva e devolve a entrega como ficou gravada, já com `id`. */
 export async function salvarEntregaAdmin(
   modoDemo: ModoDemo,
@@ -1145,27 +1338,123 @@ export async function salvarEntregaAdmin(
       atual,
       situacaoAoAbrir,
     );
-    tx.set(ref, {
-      numero: final.numero,
-      titulo: final.titulo,
-      formato: final.formato,
-      situacao: final.situacao,
-      previaUrl: final.previaUrl,
-      drivePreviaId: final.drivePreviaId,
-      altaUrl: final.altaUrl,
-      capaUrl: final.capaUrl,
-      slides: final.slides,
-      legendaPost: final.legendaPost,
-      versaoMidia: final.versaoMidia,
-      versaoLegenda: final.versaoLegenda,
-      midiaAprovada: final.midiaAprovada,
-      midiaAprovadaVersao: final.midiaAprovadaVersao,
-      legendaAprovada: final.legendaAprovada,
-      legendaAprovadaVersao: final.legendaAprovadaVersao,
-      pendencias: final.pendencias,
-      atualizado_em: serverTimestamp(),
-    });
+    tx.set(ref, camposDaEntrega(final));
     return final;
+  });
+}
+
+const JOB_FORA_DA_FILA =
+  "Este job não está mais na fila. Atualize a página para ver a situação.";
+
+function entregaDoJob(job: JobCliente, numero: string): EntregaCliente {
+  return {
+    ...criarEntregaVazia(job.clienteId, numero),
+    id: `job-${job.id}`, // id fixo: o mesmo job nunca gera duas entregas
+    titulo: job.titulo,
+    formato: job.formato,
+    situacao: "RECEBIDO",
+    versaoMidia: "em-preparacao",
+  };
+}
+
+/** Aceita o job e cria a entrega ligada a ele. Repetir a chamada não cria outra. */
+export async function aceitarJobAdmin(
+  modoDemo: ModoDemo,
+  clienteId: string,
+  jobId: string,
+): Promise<void> {
+  if (modoDemo) {
+    const estado = lerEstadoDemo();
+    const job = estado.jobs.find((j) => j.id === jobId);
+    if (job?.situacao === "ACEITO") return;
+    if (job?.situacao !== "ENVIADO") throw new Error(JOB_FORA_DA_FILA);
+    const entrega = entregaDoJob(
+      job,
+      proximoNumeroEntrega(
+        estado.entregas.filter((e) => e.clienteId === clienteId),
+      ),
+    );
+    const respondidoEm = new Date().toISOString();
+    estado.entregas = [...estado.entregas, entrega];
+    estado.jobs = estado.jobs.map((j) =>
+      j.id === jobId
+        ? { ...j, situacao: "ACEITO", entregaId: entrega.id, respondidoEm }
+        : j,
+    );
+    gravarEstadoDemo(estado);
+    return;
+  }
+
+  const db = obterDb();
+  const jobRef = doc(db, "clientes", clienteId, "jobs", jobId);
+  const entregasCol = collection(db, "clientes", clienteId, "entregas");
+  // ponytail: o número é lido fora da transação (o SDK web não consulta lista dentro dela).
+  // Dois admins aceitando jobs diferentes no mesmo segundo podem repetir o número; se um dia
+  // houver mais de um admin, guardar um contador em clientes/{id}
+  const numero = proximoNumeroEntrega(
+    (await getDocs(entregasCol)).docs.map((d) => ({
+      numero: String(d.data().numero ?? ""),
+    })),
+  );
+
+  await runTransaction(db, async (tx) => {
+    const snap = await tx.get(jobRef);
+    if (!snap.exists()) throw new Error(JOB_FORA_DA_FILA);
+    const job = mapearDocJob(
+      clienteId,
+      jobId,
+      snap.data() as Record<string, unknown>,
+    );
+    if (job.situacao === "ACEITO") return;
+    if (job.situacao !== "ENVIADO") throw new Error(JOB_FORA_DA_FILA);
+    const entrega = entregaDoJob(job, numero);
+    tx.set(doc(entregasCol, entrega.id), camposDaEntrega(entrega));
+    tx.update(jobRef, {
+      situacao: "ACEITO",
+      entregaId: entrega.id,
+      respondido_em: serverTimestamp(),
+    });
+  }).catch(async (err) => {
+    // Dois aceites ao mesmo tempo: a regra recusa o segundo. Se o job já ficou ACEITO, está feito
+    const snap = await getDoc(jobRef);
+    if (snap.data()?.situacao !== "ACEITO") throw err;
+  });
+}
+
+export async function recusarJobAdmin(
+  modoDemo: ModoDemo,
+  clienteId: string,
+  jobId: string,
+  motivo: string,
+): Promise<void> {
+  const motivoRecusa = motivo.trim().slice(0, LIMITES_JOB.motivoRecusa);
+  if (!motivoRecusa) throw new Error("Escreva o motivo para o cliente ler.");
+
+  if (modoDemo) {
+    const estado = lerEstadoDemo();
+    if (estado.jobs.find((j) => j.id === jobId)?.situacao !== "ENVIADO") {
+      throw new Error(JOB_FORA_DA_FILA);
+    }
+    const respondidoEm = new Date().toISOString();
+    estado.jobs = estado.jobs.map((j) =>
+      j.id === jobId
+        ? { ...j, situacao: "RECUSADO", motivoRecusa, respondidoEm }
+        : j,
+    );
+    gravarEstadoDemo(estado);
+    return;
+  }
+
+  const db = obterDb();
+  const jobRef = doc(db, "clientes", clienteId, "jobs", jobId);
+  await runTransaction(db, async (tx) => {
+    const snap = await tx.get(jobRef);
+    if (snap.data()?.situacao !== "ENVIADO") throw new Error(JOB_FORA_DA_FILA);
+    tx.update(jobRef, {
+      situacao: "RECUSADO",
+      motivoRecusa,
+      respondido_em: serverTimestamp(),
+    });
   });
 }
 
