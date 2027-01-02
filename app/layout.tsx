@@ -15,28 +15,22 @@ const geistMono = Geist_Mono({
 
 export const metadata: Metadata = {
   metadataBase: new URL("https://oeditor.com.br"),
-  title: "O editor | Edição de vídeo e motion design",
+  title: "O editor | Edição de vídeo para igrejas, criadores e empresas",
   description:
-    "Portfólio de motion graphic design: identidades animadas, direção de arte e narrativas que dão vida a marcas.",
-  keywords: [
-    "motion design",
-    "motion graphic designer",
-    "portfólio",
-    "direção de arte",
-    "animação",
-  ],
+    "Mande a gravação, ou só o texto e as fotos, e receba o vídeo pronto para publicar. Edição de vídeo por plano para igrejas, criadores e empresas.",
+  keywords: ["edição de vídeo", "editor de vídeo", "edição para igrejas", "cortes para Reels e Shorts", "motion design"],
   openGraph: {
-    title: "O editor | Edição de vídeo e motion design",
+    title: "O editor | Edição de vídeo para igrejas, criadores e empresas",
     description:
-      "Portfólio de motion graphic design: identidades animadas, direção de arte e narrativas que dão vida a marcas.",
+      "Mande a gravação, ou só o texto e as fotos, e receba o vídeo pronto para publicar. Edição de vídeo por plano para igrejas, criadores e empresas.",
     locale: "pt_BR",
     type: "website",
     images: [
       {
-        url: `${basePath}/photos/daniel-compartilhar.jpg`,
+        url: `${basePath}/photos/venda-compartilhar.jpg`,
         width: 1200,
         height: 630,
-        alt: "Daniel Souza na ilha de edição",
+        alt: "O editor: Mande bruto. Receba pronto.",
       },
     ],
   },
