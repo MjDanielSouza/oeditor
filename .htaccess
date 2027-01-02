@@ -43,4 +43,8 @@ RewriteRule ^ https://%1%{REQUEST_URI} [R=301,L]
   <FilesMatch "\.(js|css|woff2)$">
     Header set Cache-Control "public, max-age=31536000, immutable"
   </FilesMatch>
+  # Os do login do Firebase (public/__/auth/) não têm nome único: sempre conferidos
+  <FilesMatch "^(handler|iframe|experiments)\.js$">
+    Header set Cache-Control "no-cache"
+  </FilesMatch>
 </IfModule>
