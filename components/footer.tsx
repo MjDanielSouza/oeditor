@@ -33,6 +33,17 @@ export function Footer() {
           Voltar ao topo ↑
         </a>
       </div>
+      <p className="px-6 pb-6 text-center text-xs text-muted">
+        Desenvolvido por{" "}
+        <a
+          href="https://7danielsouza.com"
+          target="_blank"
+          rel="noopener noreferrer"
+          className="inline-block py-3.5 underline underline-offset-4 transition-colors hover:text-foreground"
+        >
+          7danielsouza.com
+        </a>
+      </p>
     </footer>
   );
 }
