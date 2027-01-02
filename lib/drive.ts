@@ -1,3 +1,4 @@
+import { obterAuth } from "@/lib/firebase";
 import { videoUrl } from "@/lib/site";
 
 const DRIVE_PROXY_URL = (
@@ -75,18 +76,24 @@ export function temProxyDriveConfigurado(): boolean {
 }
 
 /**
- * Busca um vídeo do Google Drive em pedaços de 1 MB via Apps Script (`api/`)
- * quando o Chrome recusa reprodução direta do Drive (erro 403), conforme
- * documentado em COMO_FUNCIONA_O_PORTAL.md (seção 5.3).
+ * Busca um vídeo do Google Drive em pedaços de 1 MB via Apps Script
+ * (`backend/drive-proxy/Code.gs`) quando o Chrome recusa a reprodução direta (erro 403).
+ * A ponte só responde a quem está logado e pode ler a entrega: por isso vão junto o
+ * login atual e o caminho da entrega, que ela confere no Firestore.
  */
 export async function carregarVideoDriveEmPedacos(
-  driveFileId: string,
-  idToken?: string,
+  entrega: { clienteId: string; id: string; drivePreviaId: string },
   onProgresso?: (percentual: number) => void,
 ): Promise<string> {
   if (!DRIVE_PROXY_URL) {
     throw new Error("Proxy do Google Drive não configurado.");
   }
+  const token = await obterAuth().currentUser?.getIdToken();
+  if (!token) {
+    throw new Error("Entre de novo para abrir a prévia.");
+  }
+  const driveFileId = entrega.drivePreviaId;
+  const quem = { token, clienteId: entrega.clienteId, entregaId: entrega.id };
 
   const tamanhoBloco = 1024 * 1024; // 1 MB
   const metaResp = await fetch(DRIVE_PROXY_URL, {
@@ -95,7 +102,7 @@ export async function carregarVideoDriveEmPedacos(
     body: JSON.stringify({
       acao: "metaVideo",
       fileId: driveFileId,
-      token: idToken ?? "",
+      ...quem,
     }),
   });
   const meta = (await metaResp.json()) as {
@@ -132,7 +139,7 @@ export async function carregarVideoDriveEmPedacos(
             fileId: driveFileId,
             inicio,
             fim,
-            token: idToken ?? "",
+            ...quem,
           }),
         });
         const dados = (await resp.json()) as {

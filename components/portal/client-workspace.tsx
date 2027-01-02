@@ -591,10 +591,8 @@ function DetalheEntregaView({
     try {
       setErroMidia("");
       setProgressoChunks(1);
-      const urlLocal = await carregarVideoDriveEmPedacos(
-        entrega.drivePreviaId,
-        undefined,
-        (pct) => setProgressoChunks(pct),
+      const urlLocal = await carregarVideoDriveEmPedacos(entrega, (pct) =>
+        setProgressoChunks(pct),
       );
       setBlobVideoUrl(urlLocal);
       setProgressoChunks(null);
