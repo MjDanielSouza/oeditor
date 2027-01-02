@@ -1,7 +1,7 @@
 "use client";
 
 import { PageLink } from "@/components/page-link";
-import { site } from "@/lib/site";
+import { Marca } from "@/components/marca";
 import type { ModoDemo } from "@/lib/portal-service";
 import type { ContaUsuario } from "@/lib/portal-types";
 
@@ -77,15 +77,14 @@ export function PortalHeader({
         <div className="flex items-center gap-4">
           <PageLink
             href="/"
-            className="text-sm font-semibold tracking-tight sm:text-base"
+            className="text-xl"
           >
-            {site.name}
-            <span className="text-muted">.</span>
+            <Marca />
           </PageLink>
-          <span className="text-foreground/20" aria-hidden="true">
+          <span className="hidden text-foreground/20 sm:inline" aria-hidden="true">
             /
           </span>
-          <span className="text-xs uppercase tracking-[0.22em] text-muted">
+          <span className="hidden text-xs uppercase tracking-[0.22em] text-muted sm:inline">
             Clientes
           </span>
         </div>
@@ -119,7 +118,7 @@ export function PortalHeader({
               href="/"
               className="text-xs uppercase tracking-[0.2em] text-muted transition-colors hover:text-foreground"
             >
-              Voltar ao portfólio
+              Voltar ao site
             </PageLink>
           )}
         </div>

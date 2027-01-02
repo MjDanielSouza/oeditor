@@ -10,6 +10,7 @@
   --color-background: var(--background);
   --color-foreground: var(--foreground);
   --color-muted: var(--muted);
+  --color-agulha: #e8321e;
   --font-sans: var(--font-geist-sans);
   --font-mono: var(--font-geist-mono);
 

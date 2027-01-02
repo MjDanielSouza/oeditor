@@ -15,7 +15,7 @@ const geistMono = Geist_Mono({
 
 export const metadata: Metadata = {
   metadataBase: new URL("https://oeditor.com.br"),
-  title: "Daniel Souza — Motion Graphic Designer",
+  title: "O editor | Edição de vídeo e motion design",
   description:
     "Portfólio de motion graphic design: identidades animadas, direção de arte e narrativas que dão vida a marcas.",
   keywords: [
@@ -26,7 +26,7 @@ export const metadata: Metadata = {
     "animação",
   ],
   openGraph: {
-    title: "Daniel Souza — Motion Graphic Designer",
+    title: "O editor | Edição de vídeo e motion design",
     description:
       "Portfólio de motion graphic design: identidades animadas, direção de arte e narrativas que dão vida a marcas.",
     locale: "pt_BR",
@@ -42,13 +42,20 @@ export const metadata: Metadata = {
   },
 };
 
+// Google Analytics: só liga com o código de medição (G-...) em NEXT_PUBLIC_GA_ID.
+// Registra as visitas e o evento clique_whatsapp, com o texto do botão clicado.
+const gaId = /^G-[A-Z0-9]+$/.test(process.env.NEXT_PUBLIC_GA_ID ?? "")
+  ? process.env.NEXT_PUBLIC_GA_ID
+  : null;
+
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html
       lang="pt-BR"
       className={`${geistSans.variable} ${geistMono.variable} h-full antialiased`}
     >
-      <body className="flex min-h-full flex-col bg-background text-foreground vc-init intro-playing">
+      {/* O script abaixo tira a classe intro-playing antes de o React assumir a página. */}
+      <body suppressHydrationWarning className="flex min-h-full flex-col bg-background text-foreground vc-init intro-playing">
         <script
           dangerouslySetInnerHTML={{
             __html: `
@@ -76,6 +83,25 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
           <style>{`html { visibility: visible !important; } body.intro-playing main, body.intro-playing footer { opacity: 1 !important; }`}</style>
         </noscript>
         {children}
+        {gaId && (
+          <>
+            <script async src={`https://www.googletagmanager.com/gtag/js?id=${gaId}`} />
+            <script
+              dangerouslySetInnerHTML={{
+                __html: `
+                  window.dataLayer = window.dataLayer || [];
+                  function gtag(){dataLayer.push(arguments);}
+                  gtag("js", new Date());
+                  gtag("config", "${gaId}");
+                  document.addEventListener("click", function (e) {
+                    var a = e.target.closest && e.target.closest('a[href*="wa.me"]');
+                    if (a) gtag("event", "clique_whatsapp", { botao: a.textContent.trim().slice(0, 80) });
+                  });
+                `,
+              }}
+            />
+          </>
+        )}
       </body>
     </html>
   );

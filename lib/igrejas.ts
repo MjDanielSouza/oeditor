@@ -16,7 +16,7 @@ export const planos: Plano[] = [
     itens: [
       "4 a 5 edições do Informativo Semanal por mês",
       "Média de 3 a 4 avisos por edição, com textos, fotos ou imagens de banco",
-      "Locução profissional inclusa nos vídeos",
+      "Locução com voz de IA inclusa nos vídeos. Locutor contratado é orçado à parte",
     ],
     primeiroMes: "1º mês: R$ 500",
     detalhePrimeiroMes:
@@ -56,9 +56,9 @@ export const informacoes = [
       "Edição, design e locução dos vídeos. Não inclui captação nem cobertura presencial. Quando houver apresentação em vídeo, ela fica por conta da igreja.",
   },
   {
-    titulo: "Envio do material",
+    titulo: "Envio e acompanhamento",
     texto:
-      "Cada igreja tem uma pasta compartilhada exclusiva. Os arquivos brutos e as entregas finais ficam disponíveis por 30 dias, e o backup definitivo é de responsabilidade do cliente.",
+      "Cada igreja tem uma pasta exclusiva para enviar o material e um portal, com login, para assistir às prévias, baixar os arquivos, pedir ajustes no ponto exato do vídeo e aprovar a entrega. Os arquivos brutos e as entregas finais ficam disponíveis por 30 dias, e o backup definitivo é de responsabilidade do cliente.",
   },
   {
     titulo: "Prazos e ajustes",

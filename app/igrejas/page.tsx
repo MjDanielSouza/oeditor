@@ -1,13 +1,14 @@
 import type { Metadata } from "next";
+import { Marca } from "@/components/marca";
 import { PageLink } from "@/components/page-link";
 import { ChurchFilm } from "@/components/church-film";
 import { Footer } from "@/components/footer";
 import { informacoes, linkWhatsapp, planos } from "@/lib/igrejas";
-import { basePath, site } from "@/lib/site";
+import { basePath } from "@/lib/site";
 
-const titulo = "Planos de edição de vídeo e design para igrejas | Daniel Souza";
+const titulo = "Planos de edição de vídeo e design para igrejas | O editor";
 const descricao =
-  "Edição de vídeo, design e locução profissional para avisos, cortes da mensagem e eventos. Planos mensais a partir de R$ 250.";
+  "Edição de vídeo, design e locução para avisos, cortes da mensagem e eventos. Planos mensais a partir de R$ 250.";
 
 export const metadata: Metadata = {
   title: titulo,
@@ -42,10 +43,9 @@ export default function IgrejasPage() {
         <div className="mx-auto flex max-w-7xl items-center justify-between gap-4 px-5 py-4 sm:px-10">
           <PageLink
             href="/"
-            className="text-sm font-semibold tracking-tight sm:text-base"
+            className="text-xl"
           >
-            {site.name}
-            <span className="text-muted">.</span>
+            <Marca />
           </PageLink>
           <a
             href="#planos"
@@ -63,9 +63,10 @@ export default function IgrejasPage() {
             cabeça
           </h1>
           <p className="mt-6 max-w-2xl text-base leading-relaxed text-muted sm:text-lg">
-            Edição de vídeo, design e locução profissional para avisos, cortes
+            Edição de vídeo, design e locução para avisos, cortes
             da mensagem e eventos. Você envia o material, nós entregamos pronto
-            para o telão e as redes sociais.
+            para o telão e as redes sociais. Planos a partir de R$&nbsp;250 por
+            mês (1º&nbsp;mês: R$&nbsp;500).
           </p>
           <div className="mt-8 flex flex-wrap gap-3">
             <a href="#planos" className={`${botao} bg-foreground text-background`}>

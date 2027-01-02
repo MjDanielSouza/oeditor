@@ -224,8 +224,10 @@ async function sincronizarContaNoLogin(user: User): Promise<ContaUsuario> {
           ateInicial = (c.ate as Timestamp | null) ?? null;
         }
       }
-    } catch {
-      // Se não houver convite ou permissão, segue como visitante padrão
+    } catch (erro) {
+      // Sem convite, a regra nega a leitura: segue como visitante. Falha de rede não pode
+      // criar a conta, senão o convidado fica visitante e o convite não é mais lido.
+      if ((erro as { code?: string }).code !== "permission-denied") throw erro;
     }
   }
 
@@ -997,6 +999,9 @@ export async function salvarFichaClienteAdmin(
       .replace(/(^-|-$)/g, "");
 
   if (!slug) throw new Error("Informe o nome do cliente.");
+  // Ficha nova não pode cair em cima de outra: o cliente novo herdaria as entregas da antiga.
+  const fichaNova = !ficha.id.trim();
+  const jaExiste = "Já existe um cliente com esse nome. Mude o nome ou edite a ficha que já existe.";
 
   const agora = new Date().toISOString();
   const fichaFinal: FichaCliente = { ...ficha, id: slug, atualizadoEm: agora };
@@ -1004,6 +1009,7 @@ export async function salvarFichaClienteAdmin(
   if (modoDemo) {
     const estado = lerEstadoDemo();
     const existe = estado.clientes.some((c) => c.id === slug);
+    if (fichaNova && existe) throw new Error(jaExiste);
     estado.clientes = existe
       ? estado.clientes.map((c) => (c.id === slug ? fichaFinal : c))
       : [...estado.clientes, fichaFinal];
@@ -1012,6 +1018,9 @@ export async function salvarFichaClienteAdmin(
   }
 
   const db = obterDb();
+  if (fichaNova && (await getDoc(doc(db, "clientes", slug))).exists()) {
+    throw new Error(jaExiste);
+  }
   await setDoc(doc(db, "clientes", slug), {
     nome: fichaFinal.nome,
     responsavel: fichaFinal.responsavel,

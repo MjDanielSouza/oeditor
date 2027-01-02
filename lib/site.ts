@@ -54,7 +54,7 @@ export const site = {
     { slug: "verao", title: "Verão 2026", tag: "Vinheta de estação" },
     { slug: "condominio-bg", title: "Condomínio BG", tag: "Vinheta de quadro" },
   ] satisfies Project[],
-  email: "7danielsouza@gmail.com",
+  email: "contato@oeditor.com.br",
   socials: [
     { label: "Instagram", href: "https://instagram.com/7danielsouza" },
     { label: "WhatsApp", href: "https://wa.me/5541988684606" },

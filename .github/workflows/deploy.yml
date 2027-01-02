@@ -28,6 +28,8 @@ env:
   NEXT_PUBLIC_FIREBASE_APP_ID: ${{ vars.NEXT_PUBLIC_FIREBASE_APP_ID }}
   # Opcional: ponte Apps Script para vídeos do Google Drive
   NEXT_PUBLIC_DRIVE_PROXY_URL: ${{ vars.NEXT_PUBLIC_DRIVE_PROXY_URL }}
+  # Opcional: código de medição do Google Analytics (G-...). Sem ele, o site não mede nada.
+  NEXT_PUBLIC_GA_ID: ${{ vars.NEXT_PUBLIC_GA_ID }}
 
 jobs:
   build:

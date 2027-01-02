@@ -25,6 +25,13 @@ import {
   type SituacaoEntrega,
 } from "@/lib/portal-types";
 
+/** Dia no fuso de quem usa. Cortar o ISO (UTC) mostrava o dia seguinte e, ao salvar, estendia o acesso. */
+function dataLocal(iso: string): string {
+  if (iso.length <= 10) return iso;
+  const d = new Date(iso);
+  return new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().slice(0, 10);
+}
+
 type AdminPanelProps = {
   modoDemo: ModoDemo;
   panorama: EstadoDemo;
@@ -334,7 +341,7 @@ function AbaContasAdmin({
                       <p className="font-medium">{c.email}</p>
                       <p className="text-xs text-muted">
                         Cliente: {nomeCliente}
-                        {c.ate ? ` · Até ${c.ate.slice(0, 10)}` : ""}
+                        {c.ate ? ` · Até ${dataLocal(c.ate)}` : ""}
                       </p>
                     </div>
                     <button
@@ -377,7 +384,7 @@ function LinhaContaAdmin({
     usuario.clienteId ?? clientes[0]?.id ?? "",
   );
   const [ate, setAte] = useState<string>(
-    usuario.ate ? usuario.ate.slice(0, 10) : "",
+    usuario.ate ? dataLocal(usuario.ate) : "",
   );
   const [salvando, setSalvando] = useState(false);
 
@@ -658,7 +665,7 @@ function AbaClientesAdmin({
             </label>
             <input
               type="date"
-              value={ficha.ate ? ficha.ate.slice(0, 10) : ""}
+              value={ficha.ate ? dataLocal(ficha.ate) : ""}
               onChange={(e) =>
                 setFicha({ ...ficha, ate: e.target.value || null })
               }

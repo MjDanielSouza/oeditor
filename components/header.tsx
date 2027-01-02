@@ -1,5 +1,5 @@
 import { PageLink } from "@/components/page-link";
-import { site } from "@/lib/site";
+import { Marca } from "@/components/marca";
 
 const links = [
   { label: "Trabalhos", href: "#trabalhos", hideOnMobile: false },
@@ -14,10 +14,9 @@ export function Header() {
       <nav className="mx-auto flex max-w-7xl items-center justify-between gap-4 px-5 py-4 sm:px-10">
         <a
           href="#inicio"
-          className="shrink-0 text-sm font-semibold tracking-tight sm:text-base"
+          className="shrink-0 text-xl"
         >
-          {site.name}
-          <span className="text-muted">.</span>
+          <Marca />
         </a>
 
         <div className="flex items-center gap-4 sm:gap-8">

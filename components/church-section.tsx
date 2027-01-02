@@ -16,7 +16,7 @@ export function ChurchSection() {
           </div>
           <div>
             <p className="max-w-lg text-base leading-relaxed text-background/75">
-              Edição de vídeo, design e locução profissional para avisos, cortes
+              Edição de vídeo, design e locução para avisos, cortes
               da mensagem e eventos. Você envia o material, nós entregamos
               pronto para o telão e as redes sociais.
             </p>
