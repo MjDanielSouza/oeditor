@@ -26,7 +26,7 @@ export const tipos: Record<Tipo, { nome: string; resumo: string; etiquetas: stri
     resumo: "A mesma gravação com reforço visual. O que a pessoa fala também aparece na tela.",
     etiquetas: ["Título animado", "Número e tarja", "Fechamento"],
     tem: "corte, som, cor, trilha e imagens de apoio. Legenda nos vídeos curtos.",
-    naoTem: "locução, nem legenda em vídeo longo.",
+    naoTem: "locução, nem legenda em vídeo longo. Em podcast, não entram imagens de apoio.",
     preco: "Avulso: R$ 250 o resumo de evento de até 2 minutos",
   },
   narracao: {
@@ -182,7 +182,7 @@ export const comparativo: Record<string, Linha[]> = {
 
 /** Colunas: editar sozinho, contratar um editor, deixar com a gente. */
 export const caminhos: { item: string; valores: [string, string, string] }[] = [
-  { item: "Quanto custa", valores: ["As suas horas", "Salário, encargos e equipamento", "Valor fixo, a partir de R$ 250 por mês (1º mês: R$ 500)"] },
+  { item: "Quanto custa", valores: ["As suas horas", "Salário, encargos e equipamento", "Valor fixo por mês: a partir de R$ 250 para igrejas (1º mês: R$ 500) e de R$ 640 para criadores e empresas"] },
   { item: "Para começar", valores: ["Aprender o programa", "Selecionar, contratar e treinar", "Uma conversa e o envio do material"] },
   { item: "Animação e locução", valores: ["Mais ferramentas para aprender", "Nem todo editor faz", "A mesma equipe faz, conforme o tipo de vídeo"] },
   { item: "Ajustes", valores: ["Você refaz", "Combinados entre vocês", "Marcados no ponto exato do vídeo, pelo portal"] },

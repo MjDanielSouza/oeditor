@@ -70,7 +70,7 @@ export default function IgrejasPage() {
           </p>
           <div className="mt-8 flex flex-wrap gap-3">
             <a href="#planos" className={`${botao} bg-foreground text-background`}>
-              Quero conhecer os pacotes
+              Ver os planos
             </a>
             <a
               href={conversaGeral}

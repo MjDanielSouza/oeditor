@@ -63,7 +63,7 @@ export const informacoes = [
   {
     titulo: "Prazos e ajustes",
     texto:
-      "As entregas seguem o calendário semanal de envio, com até 2 rodadas de ajustes por vídeo. Créditos não utilizados não acumulam para o mês seguinte.",
+      "As entregas seguem o calendário semanal de envio, com até 2 rodadas de ajustes por vídeo. Vídeos não usados no mês não acumulam para o mês seguinte.",
   },
 ];
 

@@ -188,7 +188,7 @@ const perfis: Perfil[] = [
     contrato: {
       manda: "Logo, fotos e vídeos do produto ou do serviço, e a oferta ou o assunto do mês.",
       fazemos: "Corte, som, cor e legenda do que você gravou. No anúncio, escrevemos o texto, criamos a animação e colocamos a locução.",
-      recebe: "Vídeos prontos para as redes e anúncios na medida de cada espaço. Primeira versão em 3 dias úteis.",
+      recebe: "Vídeos prontos para as redes e anúncios na medida de cada espaço. Primeira versão em 3 dias úteis; o institucional do plano Marca tem prazo combinado.",
       fora: "Gravação, atores, publicação e gestão ou verba dos anúncios.",
     },
     sobMedida: ["Comercial para TV e internet", "Vídeo institucional", "Animação de logo e vinheta", "Treinamento e evento"],
@@ -392,7 +392,7 @@ export function PlanosPorPerfil() {
               <p className={`mt-1 text-sm ${suave}`}>{pacote.primeiroMes ?? "Plano mensal"}</p>
               {pacote.detalhePrimeiroMes && <p className={`mt-1 text-xs leading-relaxed ${suave}`}>{pacote.detalhePrimeiroMes}</p>}
               <a
-                href={linkWhatsapp(`Olá! Tenho interesse no Plano ${pacote.nome} (${pacote.preco}${fixo ? "/mês" : ""}) ${perfil.mensagem}.`)}
+                href={linkWhatsapp(`Olá! Tenho interesse no Plano ${pacote.nome}${fixo ? ` (${pacote.preco}/mês)` : ""} ${perfil.mensagem}.`)}
                 target="_blank"
                 rel="noopener noreferrer"
                 className={`${botao} mt-6 ${destaque ? "bg-background text-foreground" : "bg-foreground text-background"}`}
