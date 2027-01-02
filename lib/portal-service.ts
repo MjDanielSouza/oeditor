@@ -469,6 +469,15 @@ export type ResultadoAcaoVersao =
   | { ok: true }
   | { ok: false; motivo: "VERSAO_MUDOU"; mensagem: string };
 
+// O histórico nunca guarda e-mail: as regras recusam nome com "@"
+function nomeParaHistorico(nome: string): string {
+  const limpo = sanitizarTextoCliente(nome || "")
+    .replace(/\S*@\S*/g, "")
+    .trim()
+    .slice(0, 80);
+  return limpo || "Cliente";
+}
+
 export async function enviarPedidosDeAjuste(params: {
   modoDemo: ModoDemo;
   clienteId: string;
@@ -489,7 +498,7 @@ export async function enviarPedidosDeAjuste(params: {
   } = params;
 
   if (rascunhos.length === 0) return { ok: true };
-  const nomeSeguro = sanitizarTextoCliente(autorNome || "Cliente").slice(0, 80);
+  const nomeSeguro = nomeParaHistorico(autorNome);
 
   if (modoDemo) {
     const estado = lerEstadoDemo();
@@ -664,7 +673,7 @@ export async function aprovarEntregaCliente(params: {
     versaoLegendaVista,
     autorNome,
   } = params;
-  const nomeSeguro = sanitizarTextoCliente(autorNome || "Cliente").slice(0, 80);
+  const nomeSeguro = nomeParaHistorico(autorNome);
   const aprovaMidia = alvo === "MIDIA" || alvo === "AMBOS";
   const aprovaLegenda = alvo === "LEGENDA" || alvo === "AMBOS";
 

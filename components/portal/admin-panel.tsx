@@ -373,7 +373,7 @@ function AbaContasAdmin({
                         await aoRecarregar();
                         avisar("Convite removido.");
                       }}
-                      className="text-xs text-muted underline underline-offset-4 hover:text-foreground"
+                      className="min-h-11 px-2 text-xs text-muted underline underline-offset-4 hover:text-foreground"
                     >
                       Remover
                     </button>
@@ -770,7 +770,7 @@ function AbaClientesAdmin({
                       ),
                     })
                   }
-                  className="text-xs text-muted hover:text-foreground"
+                  className="min-h-11 px-2 text-xs text-muted hover:text-foreground"
                 >
                   Remover
                 </button>
@@ -843,7 +843,7 @@ function AbaClientesAdmin({
                       linksUteis: ficha.linksUteis.filter((x) => x.id !== l.id),
                     })
                   }
-                  className="shrink-0 text-xs text-muted hover:text-foreground"
+                  className="min-h-11 shrink-0 px-2 text-xs text-muted hover:text-foreground"
                 >
                   Remover
                 </button>
@@ -1147,7 +1147,7 @@ function AbaEntregasAdmin({
                 onChange={(e) =>
                   setForm({ ...form, versaoMidia: e.target.value })
                 }
-                className="h-11 flex-1 rounded-xl border border-foreground/15 bg-transparent px-3 font-mono text-xs"
+                className="h-11 min-w-0 flex-1 rounded-xl border border-foreground/15 bg-transparent px-3 font-mono text-xs"
               />
               <button
                 type="button"
