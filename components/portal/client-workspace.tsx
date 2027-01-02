@@ -212,12 +212,12 @@ export function ClientWorkspace({
                 </h2>
                 <ul className="mt-3 divide-y divide-foreground/10">
                   {ficha.linksUteis.map((link) => (
-                    <li key={link.id} className="py-2.5">
+                    <li key={link.id}>
                       <a
                         href={link.url}
                         target="_blank"
                         rel="noopener noreferrer"
-                        className="inline-flex items-center gap-2 text-sm font-medium underline decoration-foreground/25 underline-offset-4 transition-colors hover:decoration-foreground"
+                        className="inline-flex min-h-11 items-center gap-2 text-sm font-medium underline decoration-foreground/25 underline-offset-4 transition-colors hover:decoration-foreground"
                       >
                         {link.rotulo}
                         <span aria-hidden="true" className="text-xs text-muted">
@@ -266,7 +266,7 @@ export function ClientWorkspace({
                   key={f.chave}
                   type="button"
                   onClick={() => setFiltro(f.chave)}
-                  className={`inline-flex h-9 items-center gap-2 rounded-full px-4 text-xs font-medium transition-colors ${
+                  className={`inline-flex h-11 items-center gap-2 rounded-full px-4 text-xs font-medium transition-colors ${
                     ativo
                       ? "bg-foreground text-background"
                       : "border border-foreground/15 text-muted hover:border-foreground hover:text-foreground"
@@ -882,7 +882,7 @@ function DetalheEntregaView({
                       type="button"
                       disabled={indiceSlide === 0}
                       onClick={() => irParaSlide(indiceSlide - 1)}
-                      className="rounded-full border border-white/20 px-3.5 py-1.5 disabled:opacity-35"
+                      className="min-h-11 rounded-full border border-white/20 px-4 disabled:opacity-35"
                     >
                       Anterior
                     </button>
@@ -890,7 +890,7 @@ function DetalheEntregaView({
                       type="button"
                       disabled={indiceSlide >= slides.length - 1}
                       onClick={() => irParaSlide(indiceSlide + 1)}
-                      className="rounded-full border border-white/20 px-3.5 py-1.5 disabled:opacity-35"
+                      className="min-h-11 rounded-full border border-white/20 px-4 disabled:opacity-35"
                     >
                       Próximo
                     </button>
@@ -1209,7 +1209,7 @@ function DetalheEntregaView({
             <button
               type="button"
               onClick={copiarLegenda}
-              className="inline-flex h-8 items-center rounded-full border border-foreground/15 px-4 text-xs font-medium transition-colors hover:border-foreground"
+              className="inline-flex h-11 items-center rounded-full border border-foreground/15 px-4 text-xs font-medium transition-colors hover:border-foreground"
             >
               {legendaCopiada ? "Legenda copiada!" : "Copiar legenda"}
             </button>
@@ -1270,12 +1270,13 @@ function DetalheEntregaView({
 
             {(onde === "VIDEO" || onde === "IMAGEM") && (
               <div>
-                <label className="block text-xs text-muted">
+                <label htmlFor="ajuste-tempo" className="block text-xs text-muted">
                   {onde === "VIDEO"
                     ? "Tempo do vídeo (preenchido ao pausar)"
                     : "Slide / posição"}
                 </label>
                 <input
+                  id="ajuste-tempo"
                   type="text"
                   value={tempoOuSlideManual}
                   onChange={(e) => setTempoOuSlideManual(e.target.value)}
@@ -1294,10 +1295,11 @@ function DetalheEntregaView({
             )}
 
             <div>
-              <label className="block text-xs text-muted">
+              <label htmlFor="ajuste-texto" className="block text-xs text-muted">
                 O que precisa mudar
               </label>
               <textarea
+                id="ajuste-texto"
                 rows={3}
                 required
                 value={textoPedido}

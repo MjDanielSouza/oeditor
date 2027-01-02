@@ -108,7 +108,7 @@ export function PortalHeader({
               <button
                 type="button"
                 onClick={aoSair}
-                className="inline-flex h-9 items-center rounded-full border border-foreground/15 px-4 text-xs font-medium text-muted transition-colors hover:border-foreground hover:text-foreground"
+                className="inline-flex h-11 items-center rounded-full border border-foreground/15 px-4 text-xs font-medium text-muted transition-colors hover:border-foreground hover:text-foreground"
               >
                 Sair
               </button>
